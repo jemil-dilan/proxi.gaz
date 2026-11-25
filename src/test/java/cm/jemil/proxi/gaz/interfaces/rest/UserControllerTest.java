@@ -19,6 +19,7 @@ import cm.jemil.proxi.gaz.domain.shared.SearchRadiusPolicy;
 import cm.jemil.proxi.gaz.domain.shared.UserId;
 import cm.jemil.proxi.gaz.domain.user.InvalidAdminTokenException;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.AdminProfileDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.SettingsDTO;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.UUID;
@@ -169,19 +170,22 @@ class UserControllerTest {
   @Test
   void getSettings_shouldExposeTheEffectiveSearchRadius() {
     var useCase = mock(GetSettingsUseCase.class);
-    when(useCase.execute()).thenReturn((new SearchRadiusPolicy(4000, 12000)));
+    var restMapper = mock(RestMapper.class);
+    SearchRadiusPolicy searchRadiusPolicy = new SearchRadiusPolicy(4000, 12000);
+
+    when(useCase.execute()).thenReturn(searchRadiusPolicy);
+    when(restMapper.toDTO(searchRadiusPolicy))
+        .thenReturn(
+            new SettingsDTO(searchRadiusPolicy.defaultMeters(), searchRadiusPolicy.maxMeters()));
     var controller =
         new UserController(
-            mock(RestMapper.class),
-            mock(LoginAdminUseCase.class),
-            useCase,
-            mock(HttpServletRequest.class));
+            restMapper, mock(LoginAdminUseCase.class), useCase, mock(HttpServletRequest.class));
 
     var response = controller.getSettings();
 
     assertThat(response.getStatusCode().value()).isEqualTo(200);
-    assertThat(response.getBody().getSearchRadiusMeters()).isEqualTo(4000);
     assertThat(response.getBody().getSearchRadiusMaxMeters()).isEqualTo(12000);
+    assertThat(response.getBody().getSearchRadiusMeters()).isEqualTo(4000);
   }
 
   private UserController controller() {

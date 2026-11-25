@@ -30,7 +30,6 @@ import cm.jemil.proxi.gaz.application.usecase.CreateDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateVendorUseCase;
 import cm.jemil.proxi.gaz.application.usecase.DeleteDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.FindNearbyVendorsUseCase;
-import cm.jemil.proxi.gaz.application.usecase.FindNearbyVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAuditLogUseCase;
@@ -286,19 +285,19 @@ public class ProxiGazBeans {
         bootstrapPassword,
         searchRadiusMeters,
         searchRadiusMaxMeters,
-            nearbyRateLimitPerMinute);
+        nearbyRateLimitPerMinute);
   }
 
-    @Bean
-    public FindNearbyVendorsUseCase findNearbyVendorsUseCase(
-            GeoQueryPort geoQueryPort,
-            BrandRepository brandRepository,
-            Configurations configurations,
-            RateLimiter rateLimiter,
-            Clock clock) {
-        return new FindNearbyVendorsUseCase(
-                geoQueryPort, brandRepository, configurations, rateLimiter, clock);
-    }
+  @Bean
+  public FindNearbyVendorsUseCase findNearbyVendorsUseCase(
+      GeoQueryPort geoQueryPort,
+      BrandRepository brandRepository,
+      Configurations configurations,
+      RateLimiter rateLimiter,
+      Clock clock) {
+    return new FindNearbyVendorsUseCase(
+        geoQueryPort, brandRepository, configurations, rateLimiter, clock);
+  }
 
   @Bean
   public GetSettingsUseCase getSettingsUseCase(Configurations configurations) {

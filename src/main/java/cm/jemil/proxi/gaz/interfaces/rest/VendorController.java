@@ -5,6 +5,7 @@
 package cm.jemil.proxi.gaz.interfaces.rest;
 
 import cm.jemil.proxi.gaz.application.usecase.CreateVendorUseCase;
+import cm.jemil.proxi.gaz.application.usecase.FindNearbyVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase.Query;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorByIdUseCase;
@@ -17,9 +18,11 @@ import cm.jemil.proxi.gaz.application.usecase.SetVendorOpenStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetVendorStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorUseCase;
 import cm.jemil.proxi.gaz.config.VendorPrincipal;
+import cm.jemil.proxi.gaz.domain.shared.GeoPoint;
 import cm.jemil.proxi.gaz.domain.vendor.InvalidVendorSessionException;
 import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferId;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.api.VendorApi;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbySearchResultDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandAvailabilityDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
@@ -30,10 +33,13 @@ import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorSessionIdenti
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorSessionTokenDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorStatusUpdateDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorWriteDTO;
+import jakarta.servlet.http.HttpServletRequest;
+import java.math.BigDecimal;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -57,6 +63,8 @@ class VendorController implements VendorApi {
   private final GetVendorOffersUseCase getVendorOffersUseCase;
   private final SetOwnVendorBrandAvailabilityUseCase setOwnVendorBrandAvailabilityUseCase;
   private final SetVendorOpenStatusUseCase setVendorOpenStatusUseCase;
+  private final FindNearbyVendorsUseCase findNearbyVendorsUseCase;
+  private final HttpServletRequest request;
 
   @Override
   public ResponseEntity<VendorOnboardingResponseDTO> createVendor(VendorWriteDTO request) {
@@ -160,5 +168,22 @@ class VendorController implements VendorApi {
     setVendorOpenStatusUseCase.execute(
         AuthenticatedVendor.currentVendorId(), request.getIsOpenNow());
     return ResponseEntity.noContent().build();
+  }
+
+  @Override
+  public ResponseEntity<NearbySearchResultDTO> findNearbyVendors(
+      Double lat,
+      Double lng,
+      @Nullable String brand,
+      @Nullable BigDecimal sizeKg,
+      @Nullable Integer radiusM) {
+    // The connection address, as for the admin login: X-Forwarded-For is ignored until a trusted
+    // proxy is configured (ADR 0017), so a client cannot pick its own rate-limit key.
+    var result =
+        findNearbyVendorsUseCase.execute(
+            new FindNearbyVendorsUseCase.Query(
+                request.getRemoteAddr(), GeoPoint.of(lat, lng), brand, sizeKg, radiusM));
+
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(restMapper.toDTO(result));
   }
 }

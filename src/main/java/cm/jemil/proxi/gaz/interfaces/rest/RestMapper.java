@@ -8,6 +8,7 @@ import static java.time.ZoneOffset.UTC;
 
 import cm.jemil.proxi.gaz.application.usecase.CreateDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateVendorUseCase;
+import cm.jemil.proxi.gaz.application.usecase.FindNearbyVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.LoginAdminUseCase;
@@ -17,6 +18,8 @@ import cm.jemil.proxi.gaz.application.views.AuditLogView;
 import cm.jemil.proxi.gaz.application.views.DemoView;
 import cm.jemil.proxi.gaz.application.views.DemoView.DemoView1;
 import cm.jemil.proxi.gaz.application.views.DemoView.DemoView2;
+import cm.jemil.proxi.gaz.application.views.NearbyVendor;
+import cm.jemil.proxi.gaz.application.views.NearbyVendor.Offer;
 import cm.jemil.proxi.gaz.application.views.VendorOfferView.VendorOfferView1;
 import cm.jemil.proxi.gaz.application.views.VendorView;
 import cm.jemil.proxi.gaz.domain.InvalidDomainValueException;
@@ -27,6 +30,7 @@ import cm.jemil.proxi.gaz.domain.shared.Email;
 import cm.jemil.proxi.gaz.domain.shared.Money;
 import cm.jemil.proxi.gaz.domain.shared.PageData;
 import cm.jemil.proxi.gaz.domain.shared.PhoneNumber;
+import cm.jemil.proxi.gaz.domain.shared.SearchRadiusPolicy;
 import cm.jemil.proxi.gaz.domain.shared.UserId;
 import cm.jemil.proxi.gaz.domain.vendor.DeliveryFeeType;
 import cm.jemil.proxi.gaz.domain.vendor.VendorId;
@@ -45,7 +49,11 @@ import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.DemoDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.DemoUpdateDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.LoginResponseDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.MoneyDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbyBrandOfferDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbySearchResultDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbyVendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.PhoneNumberDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.SettingsDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOnboardingResponseDTO;
@@ -124,6 +132,11 @@ interface RestMapper {
   @Mapping(target = "email", source = "email.value")
   @Mapping(target = "roles", source = "roles")
   AdminProfileDTO fromDomain(UserId userId, Email email, List<String> roles);
+
+  @BeanMapping(ignoreByDefault = true)
+  @Mapping(target = "searchRadiusMeters", source = "defaultMeters")
+  @Mapping(target = "searchRadiusMaxMeters", source = "maxMeters")
+  SettingsDTO toDTO(SearchRadiusPolicy searchRadiusPolicy);
 
   default AdminProfileDTO fromDomain(UserId userId, Email email) {
     return fromDomain(userId, email, List.of());
@@ -402,4 +415,28 @@ interface RestMapper {
       source = "sessionLastUsedAt",
       qualifiedByName = "mapInstantToLocalDateTime")
   VendorDTO toDTO(VendorView.VendorView1 vendorDetailView);
+
+  @BeanMapping(ignoreByDefault = true)
+  @Mapping(target = "vendorId", source = "vendorId.value")
+  @Mapping(target = "name", source = "name")
+  @Mapping(target = "isStation", source = "isStation")
+  @Mapping(target = "distanceMeters", source = "distanceMeters")
+  @Mapping(target = "deliveryFeeType", source = "deliveryFeeType")
+  @Mapping(target = "deliveryFeeAmount", source = "deliveryFeeAmount")
+  @Mapping(target = "addressText", source = "addressText")
+  @Mapping(target = "brands", source = "offers")
+  NearbyVendorDTO fromDomain(NearbyVendor nearbyVendor);
+
+  @BeanMapping(ignoreByDefault = true)
+  @Mapping(target = "sizeKg", source = "sizeKg")
+  @Mapping(target = "brandLinkId", source = "brandId")
+  @Mapping(target = "brandName", source = "brandName")
+  @Mapping(target = "priceWithExchange", source = "priceWithExchange")
+  @Mapping(target = "priceWithoutExchange", source = "priceWithoutExchange")
+  NearbyBrandOfferDTO fromDomain(Offer offer);
+
+  @BeanMapping(ignoreByDefault = true)
+  @Mapping(target = "radiusMeters", source = "radiusMeters")
+  @Mapping(target = "vendors", source = "vendors")
+  NearbySearchResultDTO toDTO(FindNearbyVendorsUseCase.Response response);
 }

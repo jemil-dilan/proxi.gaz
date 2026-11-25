@@ -25,8 +25,6 @@ tags:
     description: "Gas brand reference catalogue"
   - name: "VendorBrand"
     description: "Brands, bottle sizes and prices a vendor sells"
-  - name: "Discovery"
-    description: "Public search for gas near the client"
 paths:
   /admin/vendors:
     get:
@@ -410,7 +408,7 @@ paths:
   /vendors/nearby:
     get:
       tags:
-        - "Discovery"
+        - "Vendor"
       summary: "Find open vendors with gas near me"
       description: "Public. Returns at most 30 active, open vendors within the radius that have at least one offer sellable now and matching the filters, nearest first (ties by vendor id), each with its matching offers. Coordinates must be inside Cameroon. Without `radiusM` the configured default applies; a larger radius than the configured maximum is capped; the radius used is returned. Never contains vendor phone numbers. Rate limited per client IP."
       operationId: "findNearbyVendors"

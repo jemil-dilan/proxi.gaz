@@ -20,6 +20,9 @@ interface BrandSpringRepository extends JpaRepository<BrandJpa, UUID> {
   @Query("SELECT b FROM BrandJpa b WHERE LOWER(b.name) = :key")
   Optional<BrandJpa> findByNameKey(@Param("key") String key);
 
+  @Query("SELECT b FROM BrandJpa b WHERE LOWER(b.name) = :key AND b.active = :isActive")
+  Optional<BrandJpa> findByNameKey(@Param("key") String key, @Param("isActive") Boolean isActive);
+
   @Query("SELECT b FROM BrandJpa b ORDER BY LOWER(b.name), b.name")
   List<BrandJpa> findAllSorted();
 

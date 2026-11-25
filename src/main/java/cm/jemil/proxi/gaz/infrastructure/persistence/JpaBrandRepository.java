@@ -9,7 +9,6 @@ import cm.jemil.proxi.gaz.domain.brand.Brand;
 import cm.jemil.proxi.gaz.domain.brand.BrandAlreadyExistsException;
 import cm.jemil.proxi.gaz.domain.brand.BrandId;
 import cm.jemil.proxi.gaz.domain.brand.BrandName;
-import cm.jemil.proxi.gaz.domain.shared.CreatedAt;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -25,6 +24,7 @@ class JpaBrandRepository implements BrandRepository {
   static final String UNIQUE_NAME_INDEX = "uq_brands_name_lower";
 
   private final BrandSpringRepository brandSpringRepository;
+  private final JpaMapper jpaMapper;
 
   /**
    * Flushes immediately so a concurrent duplicate surfaces here, as a domain exception, rather than
@@ -33,7 +33,7 @@ class JpaBrandRepository implements BrandRepository {
   @Override
   public void insert(Brand brand) {
     try {
-      brandSpringRepository.saveAndFlush(toJpa(brand));
+      brandSpringRepository.saveAndFlush(jpaMapper.fromDomain(brand));
     } catch (DataIntegrityViolationException e) {
       if (violates(e, UNIQUE_NAME_INDEX)) {
         throw new BrandAlreadyExistsException();
@@ -45,13 +45,17 @@ class JpaBrandRepository implements BrandRepository {
   @Override
   @Transactional(readOnly = true)
   public Optional<Brand> findById(BrandId id) {
-    return brandSpringRepository.findById(id.value()).map(JpaBrandRepository::toDomain);
+    return brandSpringRepository.findById(id.value()).map(jpaMapper::toDomain);
   }
 
   @Override
   @Transactional(readOnly = true)
-  public Optional<Brand> findByName(BrandName name) {
-    return brandSpringRepository.findByNameKey(name.key()).map(JpaBrandRepository::toDomain);
+  public Optional<Brand> findByName(BrandName name, @Nullable Boolean isActive) {
+    var brandJpa =
+        isActive == null
+            ? brandSpringRepository.findByNameKey(name.key())
+            : brandSpringRepository.findByNameKey(name.key(), isActive);
+    return brandJpa.map(jpaMapper::toDomain);
   }
 
   @Override
@@ -67,7 +71,7 @@ class JpaBrandRepository implements BrandRepository {
         active == null
             ? brandSpringRepository.findAllSorted()
             : brandSpringRepository.findAllSorted(active);
-    return rows.stream().map(JpaBrandRepository::toDomain).toList();
+    return rows.stream().map(jpaMapper::toDomain).toList();
   }
 
   static boolean violates(Throwable error, String constraint) {
@@ -78,22 +82,5 @@ class JpaBrandRepository implements BrandRepository {
       }
     }
     return false;
-  }
-
-  private static BrandJpa toJpa(Brand brand) {
-    var row = new BrandJpa();
-    row.setId(brand.id().value());
-    row.setName(brand.name().value());
-    row.setActive(brand.active());
-    row.setCreatedAt(brand.createdAt().value());
-    return row;
-  }
-
-  private static Brand toDomain(BrandJpa row) {
-    return new Brand(
-        BrandId.from(row.getId()),
-        BrandName.from(row.getName()),
-        row.isActive(),
-        CreatedAt.from(row.getCreatedAt()));
   }
 }

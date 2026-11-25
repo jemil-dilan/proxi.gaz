@@ -27,7 +27,6 @@ import cm.jemil.proxi.gaz.domain.brand.BrandId;
 import cm.jemil.proxi.gaz.domain.brand.BrandName;
 import cm.jemil.proxi.gaz.domain.shared.CreatedAt;
 import cm.jemil.proxi.gaz.domain.shared.GeoPoint;
-import cm.jemil.proxi.gaz.domain.shared.SearchRadiusPolicy;
 import cm.jemil.proxi.gaz.domain.vendoroffer.BottleSize;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -57,7 +56,8 @@ class FindNearbyVendorsUseCaseTest {
   @BeforeEach
   void setUp() {
     when(clock.now()).thenReturn(NOW);
-    when(configurations.searchRadius()).thenReturn(new SearchRadiusPolicy(5000, 15000));
+    when(configurations.searchRadiusMeters()).thenReturn(5000);
+    when(configurations.searchRadiusMaxMeters()).thenReturn(15000);
     when(configurations.nearbyRateLimitPerMinute()).thenReturn(100);
     when(rateLimiter.allow(anyString(), anyInt(), anyInt())).thenReturn(true);
     when(geoQueryPort.findNearby(any(), any())).thenReturn(found);
@@ -88,7 +88,8 @@ class FindNearbyVendorsUseCaseTest {
   @Test
   void execute_shouldResolveTheBrandByNameAndFilterTheSize() {
     var tradex = brand("Tradex", true);
-    when(brandRepository.findByName(BrandName.from("  tRADEX "))).thenReturn(Optional.of(tradex));
+    when(brandRepository.findByName(BrandName.from("  tRADEX "), true))
+        .thenReturn(Optional.of(tradex));
 
     useCase.execute(query("  tRADEX ", "12.50", 800));
 
@@ -101,7 +102,7 @@ class FindNearbyVendorsUseCaseTest {
 
   @Test
   void execute_shouldReturnNothingForAnUnknownOrInactiveBrandWithoutSearching() {
-    when(brandRepository.findByName(BrandName.from("Retired")))
+    when(brandRepository.findByName(BrandName.from("Retired"), false))
         .thenReturn(Optional.of(brand("Retired", false)));
 
     var unknown = useCase.execute(query("Nobody Gas", null, null));

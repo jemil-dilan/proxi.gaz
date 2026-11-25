@@ -34,7 +34,7 @@ class UserController implements UserApi {
   @Override
   public ResponseEntity<SettingsDTO> getSettings() {
     var radius = getSettingsUseCase.execute();
-    return ResponseEntity.ok(new SettingsDTO(radius.defaultMeters(), radius.maxMeters()));
+    return ResponseEntity.ok(restMapper.toDTO(radius));
   }
 
   @Override

@@ -66,8 +66,9 @@ public class PersistenceBeans {
   }
 
   @Bean
-  BrandRepository brandRepository(BrandSpringRepository brandSpringRepository) {
-    return new JpaBrandRepository(brandSpringRepository);
+  BrandRepository brandRepository(
+      BrandSpringRepository brandSpringRepository, JpaMapper jpaMapper) {
+    return new JpaBrandRepository(brandSpringRepository, jpaMapper);
   }
 
   @Bean

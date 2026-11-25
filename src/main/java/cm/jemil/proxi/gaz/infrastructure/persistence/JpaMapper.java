@@ -8,6 +8,7 @@ import cm.jemil.proxi.gaz.domain.audit.AuditAction;
 import cm.jemil.proxi.gaz.domain.audit.AuditEntry;
 import cm.jemil.proxi.gaz.domain.audit.AuditMetadata;
 import cm.jemil.proxi.gaz.domain.audit.AuditTargetType;
+import cm.jemil.proxi.gaz.domain.brand.Brand;
 import cm.jemil.proxi.gaz.domain.brand.BrandId;
 import cm.jemil.proxi.gaz.domain.demo.Demo;
 import cm.jemil.proxi.gaz.domain.demo.DemoDescription;
@@ -161,6 +162,20 @@ interface JpaMapper {
   @Mapping(target = "reference", source = "reference.value")
   @Mapping(target = "description", source = "description.value")
   DemoJpa fromDomain(Demo demo);
+
+  @BeanMapping(ignoreByDefault = true)
+  @Mapping(target = "id", source = "id.value")
+  @Mapping(target = "name", source = "name.value")
+  @Mapping(target = "active", source = "active")
+  @Mapping(target = "createdAt", source = "createdAt.value")
+  BrandJpa fromDomain(Brand brand);
+
+  @BeanMapping(ignoreByDefault = true)
+  @Mapping(target = "id.value", source = "id")
+  @Mapping(target = "name.value", source = "name")
+  @Mapping(target = "active", source = "active")
+  @Mapping(target = "createdAt.value", source = "createdAt")
+  Brand toDomain(BrandJpa brand);
 
   default VendorOfferJpa toJpa(VendorOffer vendorOffer) {
     var row = new VendorOfferJpa();

@@ -49,12 +49,11 @@ class BrandRepositoryDataTest {
     var name = unique("Index Gas");
     jdbc.update("INSERT INTO t_brands (c_id, c_name) VALUES (?, ?)", UUID.randomUUID(), name);
 
+    UUID uuid = UUID.randomUUID();
     assertThatThrownBy(
             () ->
                 jdbc.update(
-                    "INSERT INTO t_brands (c_id, c_name) VALUES (?, ?)",
-                    UUID.randomUUID(),
-                    name.toUpperCase()))
+                    "INSERT INTO t_brands (c_id, c_name) VALUES (?, ?)", uuid, name.toUpperCase()))
         .isInstanceOf(DataIntegrityViolationException.class)
         .hasMessageContaining(JpaBrandRepository.UNIQUE_NAME_INDEX);
   }
@@ -92,13 +91,13 @@ class BrandRepositoryDataTest {
     insertInTransaction(brand);
 
     // Compared by id and name: Postgres keeps createdAt to the microsecond only.
-    assertThat(brandRepository.findByName(BrandName.from("  " + name.toUpperCase() + " ")))
+    assertThat(brandRepository.findByName(BrandName.from("  " + name.toUpperCase() + " "), true))
         .hasValueSatisfying(
             found -> {
               assertThat(found.id()).isEqualTo(brand.id());
               assertThat(found.name()).isEqualTo(brand.name());
             });
-    assertThat(brandRepository.findByName(BrandName.from(unique("Missing Gas")))).isEmpty();
+    assertThat(brandRepository.findByName(BrandName.from(unique("Missing Gas")), true)).isEmpty();
   }
 
   @Test

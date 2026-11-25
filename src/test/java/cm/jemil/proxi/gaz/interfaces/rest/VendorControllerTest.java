@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 
 import cm.jemil.proxi.gaz.application.outbound.VendorRepository;
 import cm.jemil.proxi.gaz.application.usecase.CreateVendorUseCase;
+import cm.jemil.proxi.gaz.application.usecase.FindNearbyVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorByIdUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorOffersUseCase;
@@ -26,6 +27,7 @@ import cm.jemil.proxi.gaz.application.usecase.SetOwnVendorBrandAvailabilityUseCa
 import cm.jemil.proxi.gaz.application.usecase.SetVendorOpenStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetVendorStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorUseCase;
+import cm.jemil.proxi.gaz.application.views.NearbyVendor;
 import cm.jemil.proxi.gaz.application.views.VendorOfferView.VendorOfferView1;
 import cm.jemil.proxi.gaz.application.views.VendorView;
 import cm.jemil.proxi.gaz.config.VendorPrincipal;
@@ -39,7 +41,12 @@ import cm.jemil.proxi.gaz.domain.vendor.DeliveryFeeType;
 import cm.jemil.proxi.gaz.domain.vendor.InvalidVendorSessionException;
 import cm.jemil.proxi.gaz.domain.vendor.VendorId;
 import cm.jemil.proxi.gaz.domain.vendor.VendorName;
+import cm.jemil.proxi.gaz.domain.vendoroffer.Price;
 import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferId;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.MoneyDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbyBrandOfferDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbySearchResultDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbyVendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandAvailabilityDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
@@ -48,6 +55,8 @@ import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOpenStatusDTO
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorPaginationDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorStatusUpdateDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorWriteDTO;
+import jakarta.servlet.http.HttpServletRequest;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -55,6 +64,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -79,6 +89,8 @@ class VendorControllerTest {
   @Mock private GetVendorOffersUseCase getVendorOffersUseCase;
   @Mock private SetOwnVendorBrandAvailabilityUseCase setOwnVendorBrandAvailabilityUseCase;
   @Mock private SetVendorOpenStatusUseCase setVendorOpenStatusUseCase;
+  @Mock private FindNearbyVendorsUseCase findNearbyVendorsUseCase;
+  @Mock private HttpServletRequest httpServletRequest;
 
   @InjectMocks private VendorController controller;
 
@@ -332,5 +344,83 @@ class VendorControllerTest {
         .isInstanceOf(InvalidVendorSessionException.class);
     verifyNoInteractions(
         setVendorOpenStatusUseCase, getVendorOffersUseCase, setOwnVendorBrandAvailabilityUseCase);
+  }
+
+  private static final NearbyVendor VENDOR =
+      new NearbyVendor(
+          VendorId.generate(),
+          "Depot Akwa",
+          "Rue Joss",
+          false,
+          "flat",
+          Money.fcfa(500),
+          1234.56,
+          List.of(
+              new NearbyVendor.Offer(
+                  UUID.randomUUID(),
+                  UUID.randomUUID(),
+                  "Tradex",
+                  new BigDecimal("12.50"),
+                  Price.fcfa(6500),
+                  Price.fcfa(25000))));
+
+  @Test
+  void findNearbyVendors_shouldMapTheResultWithoutPhoneOrCatalogueIdsAndForbidCaching() {
+    var value = new FindNearbyVendorsUseCase.Response(6000, List.of(VENDOR));
+    var offer = VENDOR.offers().getFirst();
+    var brandOffer =
+        new NearbyBrandOfferDTO(
+            offer.vendorBrandId(),
+            offer.brandName(),
+            new BigDecimal("12.5"),
+            new MoneyDTO(BigDecimal.valueOf(6500), MoneyDTO.CurrencyEnum.XAF),
+            new MoneyDTO(BigDecimal.valueOf(25000), MoneyDTO.CurrencyEnum.XAF));
+    var nearbyVendorDTO =
+        new NearbyVendorDTO()
+            .vendorId(VENDOR.vendorId().value())
+            .name(VENDOR.name())
+            .addressText(VENDOR.addressText())
+            .isStation(false)
+            .deliveryFeeType(VENDOR.deliveryFeeType())
+            .deliveryFeeAmount(new MoneyDTO(BigDecimal.valueOf(500), MoneyDTO.CurrencyEnum.XAF))
+            .distanceMeters((int) 1234.56)
+            .brands(List.of(brandOffer));
+    var nearbySearchResultDTO =
+        new NearbySearchResultDTO(value.radiusMeters(), List.of(nearbyVendorDTO));
+
+    when(httpServletRequest.getRemoteAddr()).thenReturn("198.51.100.7");
+    when(findNearbyVendorsUseCase.execute(any())).thenReturn(value);
+    when(restMapper.toDTO(value)).thenReturn(nearbySearchResultDTO);
+
+    var response = controller.findNearbyVendors(4.05, 9.70, "Tradex", new BigDecimal("12.5"), 6000);
+
+    assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
+    var body = response.getBody();
+    assertThat(body.getRadiusMeters()).isEqualTo(6000);
+    var vendor = body.getVendors().getFirst();
+    assertThat(vendor.getVendorId()).isEqualTo(VENDOR.vendorId().value());
+    assertThat(vendor.getDistanceMeters()).isEqualTo(1234);
+    assertThat(vendor.getRatingAverage()).isNull();
+    var brand = vendor.getBrands().getFirst();
+    assertThat(brand.getBrandLinkId()).isEqualTo(VENDOR.offers().getFirst().vendorBrandId());
+    assertThat(brand.getSizeKg()).isEqualByComparingTo("12.5");
+    assertThat(brand.getPriceWithExchange().getValue()).isEqualByComparingTo("6500");
+    assertThat(brand.getPriceWithExchange().getCurrency()).isEqualTo(MoneyDTO.CurrencyEnum.XAF);
+    assertThat(vendor.getDeliveryFeeAmount().getValue()).isEqualByComparingTo("500");
+  }
+
+  @Test
+  void findNearbyVendors_shouldPassTheConnectionAddressNotAForwardedHeader() {
+    when(httpServletRequest.getRemoteAddr()).thenReturn("198.51.100.7");
+    when(findNearbyVendorsUseCase.execute(any()))
+        .thenReturn(new FindNearbyVendorsUseCase.Response(5000, List.of()));
+
+    controller.findNearbyVendors(4.05, 9.70, null, null, null);
+
+    var captor = ArgumentCaptor.forClass(FindNearbyVendorsUseCase.Query.class);
+    verify(findNearbyVendorsUseCase).execute(captor.capture());
+    assertThat(captor.getValue().clientIp()).isEqualTo("198.51.100.7");
+    assertThat(captor.getValue().centre()).isEqualTo(GeoPoint.of(4.05, 9.70));
+    assertThat(captor.getValue().radiusMeters()).isNull();
   }
 }
