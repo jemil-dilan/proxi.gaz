@@ -22,4 +22,4 @@ Two logs instead of one generalised actor log; a timeline of everything that hap
 
 ## Implementation state
 
-**Done** — PXG-065 (`v-10-open-now-on-vendor.xml`, `JpaVendorActivityLogRepository`).
+**Done** — PXG-065 (`v-11-open-now-on-vendor.xml`, `JpaVendorActivityLogRepository`).
