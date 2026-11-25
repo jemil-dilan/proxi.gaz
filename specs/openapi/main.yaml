@@ -25,8 +25,6 @@ tags:
     description: "Gas brand reference catalogue"
   - name: "VendorBrand"
     description: "Brands, bottle sizes and prices a vendor sells"
-  - name: "Ordering"
-    description: "Public quote and, later, orders"
 paths:
   /admin/vendors:
     get:
@@ -480,7 +478,7 @@ paths:
   /orders/quote:
     post:
       tags:
-        - "Ordering"
+        - "Vendor"
       summary: "Price an offer before ordering"
       description: "Public. Returns the exact total for one offer found by the nearby search: the price with exchange when the client hands over an empty bottle (otherwise without), plus the vendor's delivery fee, or no fee for pickup. Writes nothing. An offer that exists but cannot be sold right now (vendor inactive or closed, offer switched off or expired) is `PROXIGAZ-409-013`; an unknown or removed offer is `PROXIGAZ-404-003`. Rate limited per client IP."
       operationId: "quoteOrder"

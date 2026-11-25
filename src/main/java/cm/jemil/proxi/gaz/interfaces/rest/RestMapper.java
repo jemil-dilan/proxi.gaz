@@ -12,6 +12,7 @@ import cm.jemil.proxi.gaz.application.usecase.FindNearbyVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.LoginAdminUseCase;
+import cm.jemil.proxi.gaz.application.usecase.QuoteUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateDemoUseCase.Command;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorUseCase;
 import cm.jemil.proxi.gaz.application.views.AuditLogView;
@@ -53,6 +54,8 @@ import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbyBrandOfferDTO
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbySearchResultDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbyVendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.PhoneNumberDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.QuoteDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.QuoteRequestDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.SettingsDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
@@ -439,4 +442,25 @@ interface RestMapper {
   @Mapping(target = "radiusMeters", source = "radiusMeters")
   @Mapping(target = "vendors", source = "vendors")
   NearbySearchResultDTO toDTO(FindNearbyVendorsUseCase.Response response);
+
+  @BeanMapping(ignoreByDefault = true)
+  @Mapping(target = "brandLinkId.value", source = "quoteRequestDTO.brandLinkId")
+  @Mapping(target = "hasEmptyBottle", source = "quoteRequestDTO.hasEmptyBottle")
+  @Mapping(target = "isPickup", source = "quoteRequestDTO.isPickup")
+  @Mapping(target = "clientIp", source = "remoteAddr")
+  QuoteUseCase.Query toDomain(QuoteRequestDTO quoteRequestDTO, String remoteAddr);
+
+  @BeanMapping(ignoreByDefault = true)
+  @Mapping(target = "brandLinkId", source = "brandLinkId.value")
+  @Mapping(target = "hasEmptyBottle", source = "hasEmptyBottle")
+  @Mapping(target = "isPickup", source = "isPickup")
+  @Mapping(target = "deliveryFee", source = "deliveryFee")
+  @Mapping(target = "unitPrice", source = "unitPrice")
+  @Mapping(target = "total", source = "total")
+  @Mapping(target = "quotedAt", source = "quotedAt")
+  QuoteDTO toDTO(QuoteUseCase.Response response);
+
+  default LocalDateTime toLocalDateTime(Instant instant) {
+    return instant == null ? null : LocalDateTime.ofInstant(instant, UTC);
+  }
 }

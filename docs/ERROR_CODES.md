@@ -71,6 +71,7 @@ The Title column is the exact value returned in the `title` field of the error r
 | `PROXIGAZ-409-003` | BRAND ALREADY EXISTS | A brand with the same name, ignoring case and spacing, is already in the catalogue | 409 |
 | `PROXIGAZ-409-004` | VENDOR BRAND ALREADY EXISTS | The vendor already sells this brand in this bottle size | 409 |
 | `PROXIGAZ-409-005` | EMAIL ALREADY USED | The email already identifies another account | 409 |
+| `PROXIGAZ-409-013` | BRAND UNAVAILABLE | The offer exists but cannot be sold now: vendor inactive or closed, offer switched off or expired | 409 |
 
 ### 422 Unprocessable Entity
 

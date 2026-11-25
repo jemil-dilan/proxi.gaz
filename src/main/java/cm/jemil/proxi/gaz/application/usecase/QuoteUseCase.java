@@ -30,7 +30,7 @@ public class QuoteUseCase {
   private final RateLimiter rateLimiter;
   private final Clock clock;
 
-  public Quote execute(Query query) {
+  public Response execute(Query query) {
     var key = "quote:" + query.clientIp();
     if (!rateLimiter.allow(key, configurations.nearbyRateLimitPerMinute(), RATE_WINDOW_SECONDS)) {
       throw new RateLimitedException(rateLimiter.getRetryAfterSeconds(key));
@@ -48,12 +48,26 @@ public class QuoteUseCase {
             vendor.getDeliveryFeeAmount(),
             query.hasEmptyBottle(),
             query.isPickup());
-    return new Quote(price.unitPrice(), price.deliveryFee(), price.total(), now);
+    return new Response(
+        query.brandLinkId(),
+        query.hasEmptyBottle(),
+        query.isPickup(),
+        price.unitPrice(),
+        price.deliveryFee(),
+        price.total(),
+        now);
   }
 
   /** {@code clientIp} is the connection address; never a client-supplied header (ADR 0017). */
   public record Query(
       String clientIp, VendorOfferId brandLinkId, boolean hasEmptyBottle, boolean isPickup) {}
 
-  public record Quote(Money unitPrice, Money deliveryFee, Money total, Instant quotedAt) {}
+  public record Response(
+      VendorOfferId brandLinkId,
+      boolean hasEmptyBottle,
+      boolean isPickup,
+      Money unitPrice,
+      Money deliveryFee,
+      Money total,
+      Instant quotedAt) {}
 }
