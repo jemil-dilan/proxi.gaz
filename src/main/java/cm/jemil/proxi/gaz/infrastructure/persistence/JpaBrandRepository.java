@@ -50,6 +50,12 @@ class JpaBrandRepository implements BrandRepository {
 
   @Override
   @Transactional(readOnly = true)
+  public Optional<Brand> findByName(BrandName name) {
+    return brandSpringRepository.findByNameKey(name.key()).map(JpaBrandRepository::toDomain);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public boolean existsByName(BrandName name) {
     return brandSpringRepository.existsByNameKey(name.key());
   }

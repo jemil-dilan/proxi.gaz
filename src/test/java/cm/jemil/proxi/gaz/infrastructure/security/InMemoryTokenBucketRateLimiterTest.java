@@ -134,4 +134,31 @@ class InMemoryTokenBucketRateLimiterTest {
     // key2 should still be allowed
     assertThat(rateLimiter.allow("key2", maxAttempts, windowSeconds)).isTrue();
   }
+
+  @Test
+  void allow_shouldForgetIdleKeysOnceThereAreManyOfThem() {
+    var limiter = new InMemoryTokenBucketRateLimiter(clock, 3);
+    limiter.allow("nearby:1", 100, 60);
+    limiter.allow("nearby:2", 100, 60);
+    limiter.allow("nearby:3", 100, 60);
+    clock.setFixedInstant(Instant.EPOCH.plusSeconds(61));
+
+    limiter.allow("nearby:4", 100, 60);
+
+    assertThat(limiter.trackedKeys()).isEqualTo(1);
+  }
+
+  @Test
+  void allow_shouldKeepKeysWhoseWindowIsStillRunning() {
+    var limiter = new InMemoryTokenBucketRateLimiter(clock, 2);
+    limiter.allow("login:a", 1, 60);
+    limiter.allow("login:a", 1, 60);
+    limiter.allow("nearby:b", 100, 60);
+    clock.setFixedInstant(Instant.EPOCH.plusSeconds(30));
+
+    limiter.allow("nearby:c", 100, 60);
+
+    assertThat(limiter.trackedKeys()).isEqualTo(3);
+    assertThat(limiter.getRetryAfterSeconds("login:a")).isEqualTo(30);
+  }
 }

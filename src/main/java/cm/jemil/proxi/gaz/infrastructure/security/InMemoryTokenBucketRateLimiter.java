@@ -9,24 +9,45 @@ import cm.jemil.proxi.gaz.application.outbound.RateLimiter;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import lombok.RequiredArgsConstructor;
 
 /**
  * In-memory token bucket rate limiter implementation (D17). Uses a simple token bucket algorithm
  * with fixed window.
  */
-@RequiredArgsConstructor
 public class InMemoryTokenBucketRateLimiter implements RateLimiter {
 
+  /** Above this many tracked keys, idle ones are dropped (one key per client IP is public). */
+  static final int DEFAULT_SWEEP_THRESHOLD = 10_000;
+
   private final Clock clock;
+  private final int sweepThreshold;
 
   // Map: key -> TokenBucket
   private final Map<String, TokenBucket> buckets = new ConcurrentHashMap<>();
 
+  public InMemoryTokenBucketRateLimiter(Clock clock) {
+    this(clock, DEFAULT_SWEEP_THRESHOLD);
+  }
+
+  InMemoryTokenBucketRateLimiter(Clock clock, int sweepThreshold) {
+    this.clock = clock;
+    this.sweepThreshold = sweepThreshold;
+  }
+
   @Override
   public boolean allow(String key, int maxAttempts, int windowSeconds) {
+    var now = clock.now();
+    if (buckets.size() >= sweepThreshold) {
+      // A bucket whose window has ended has no effect any more: the next call would reset it.
+      buckets.values().removeIf(bucket -> bucket.isIdle(now));
+    }
     var bucket = buckets.computeIfAbsent(key, _ -> new TokenBucket(maxAttempts, windowSeconds));
-    return bucket.allow(clock.now());
+    return bucket.allow(now);
+  }
+
+  /** Number of keys currently tracked; for tests. */
+  int trackedKeys() {
+    return buckets.size();
   }
 
   @Override
@@ -74,6 +95,11 @@ public class InMemoryTokenBucketRateLimiter implements RateLimiter {
       }
 
       return false;
+    }
+
+    synchronized boolean isIdle(Instant now) {
+      return windowStartMs == Long.MIN_VALUE
+          || now.toEpochMilli() - windowStartMs > windowSeconds * 1000L;
     }
 
     synchronized int getRetryAfterSeconds(Instant now) {

@@ -10,6 +10,7 @@ import cm.jemil.proxi.gaz.domain.ErrorCode;
 import cm.jemil.proxi.gaz.domain.ErrorCodes;
 import cm.jemil.proxi.gaz.domain.FieldsExtractionCodeNotSupported;
 import cm.jemil.proxi.gaz.domain.InvalidDomainValueException;
+import cm.jemil.proxi.gaz.domain.RateLimitedException;
 import cm.jemil.proxi.gaz.domain.brand.BrandAlreadyExistsException;
 import cm.jemil.proxi.gaz.domain.demo.DemoAlreadyExistsException;
 import cm.jemil.proxi.gaz.domain.demo.DemoNotFoundException;
@@ -17,7 +18,6 @@ import cm.jemil.proxi.gaz.domain.order.InvalidOrderStatusTransitionException;
 import cm.jemil.proxi.gaz.domain.user.EmailAlreadyUsedException;
 import cm.jemil.proxi.gaz.domain.user.InvalidAdminTokenException;
 import cm.jemil.proxi.gaz.domain.user.InvalidCredentialsException;
-import cm.jemil.proxi.gaz.domain.user.TooManyLoginAttemptsException;
 import cm.jemil.proxi.gaz.domain.vendor.InvalidVendorSessionException;
 import cm.jemil.proxi.gaz.domain.vendor.VendorInactiveException;
 import cm.jemil.proxi.gaz.domain.vendor.VendorNotFoundException;
@@ -129,9 +129,8 @@ class DomainExceptionTranslator {
         null);
   }
 
-  @ExceptionHandler(TooManyLoginAttemptsException.class)
-  public ResponseEntity<ProblemDetail> handleTooManyLoginAttempts(
-      TooManyLoginAttemptsException ex) {
+  @ExceptionHandler(RateLimitedException.class)
+  public ResponseEntity<ProblemDetail> handleRateLimited(RateLimitedException ex) {
     var problem =
         ProblemDetail.builder()
             .type(buildProblemType(ex.getErrorCode()))

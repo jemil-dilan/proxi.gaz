@@ -17,6 +17,7 @@ public class ConfigurationsImpl implements Configurations {
   private final String bootstrapPassword;
   private final int searchRadiusMeters;
   private final int searchRadiusMaxMeters;
+  private final int nearbyRateLimitPerMinute;
 
   @Override
   public Duration accessTokenTtl() {
@@ -51,5 +52,10 @@ public class ConfigurationsImpl implements Configurations {
   @Override
   public int searchRadiusMaxMeters() {
     return searchRadiusMaxMeters;
+  }
+
+  @Override
+  public int nearbyRateLimitPerMinute() {
+    return nearbyRateLimitPerMinute;
   }
 }

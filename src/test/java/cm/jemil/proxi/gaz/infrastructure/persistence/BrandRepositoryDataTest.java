@@ -86,6 +86,22 @@ class BrandRepositoryDataTest {
   }
 
   @Test
+  void findByName_shouldMatchIgnoringCaseAndSpacing() {
+    var name = unique("Lookup Gas");
+    var brand = Brand.create(BrandName.from(name), CreatedAt.from(Instant.now()));
+    insertInTransaction(brand);
+
+    // Compared by id and name: Postgres keeps createdAt to the microsecond only.
+    assertThat(brandRepository.findByName(BrandName.from("  " + name.toUpperCase() + " ")))
+        .hasValueSatisfying(
+            found -> {
+              assertThat(found.id()).isEqualTo(brand.id());
+              assertThat(found.name()).isEqualTo(brand.name());
+            });
+    assertThat(brandRepository.findByName(BrandName.from(unique("Missing Gas")))).isEmpty();
+  }
+
+  @Test
   void findAll_shouldSortByNameIgnoringCaseAndFilterOnActivity() {
     var suffix = UUID.randomUUID().toString().substring(0, 8);
     var bravo = "zz-" + suffix + " bravo";

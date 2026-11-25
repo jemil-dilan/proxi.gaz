@@ -11,6 +11,7 @@ import cm.jemil.proxi.gaz.application.outbound.Clock;
 import cm.jemil.proxi.gaz.application.outbound.Configurations;
 import cm.jemil.proxi.gaz.application.outbound.DemoRepository;
 import cm.jemil.proxi.gaz.application.outbound.DomainEventPublisher;
+import cm.jemil.proxi.gaz.application.outbound.GeoQueryPort;
 import cm.jemil.proxi.gaz.application.outbound.PasswordVerifier;
 import cm.jemil.proxi.gaz.application.outbound.RateLimiter;
 import cm.jemil.proxi.gaz.application.outbound.ReferenceGenerator;
@@ -28,6 +29,8 @@ import cm.jemil.proxi.gaz.application.usecase.CreateBrandUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateVendorUseCase;
 import cm.jemil.proxi.gaz.application.usecase.DeleteDemoUseCase;
+import cm.jemil.proxi.gaz.application.usecase.FindNearbyVendorsUseCase;
+import cm.jemil.proxi.gaz.application.usecase.FindNearbyVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAuditLogUseCase;
@@ -270,7 +273,11 @@ public class ProxiGazBeans {
       @Value("${proxigaz.admin.bootstrap.email:}") String bootstrapEmail,
       @Value("${proxigaz.admin.bootstrap.password:}") String bootstrapPassword,
       @Value("${proxigaz.search.radius-meters:5000}") int searchRadiusMeters,
-      @Value("${proxigaz.search.radius-max-meters:15000}") int searchRadiusMaxMeters) {
+      @Value("${proxigaz.search.radius-max-meters:15000}") int searchRadiusMaxMeters,
+      @Value("${proxigaz.nearby.rate-limit-per-minute:100}") int nearbyRateLimitPerMinute) {
+    if (nearbyRateLimitPerMinute < 1) {
+      throw new IllegalStateException("PROXIGAZ_NEARBY_RATE_LIMIT_PER_MINUTE must be at least 1");
+    }
     return new ConfigurationsImpl(
         accessTokenTtl,
         secret,
@@ -278,8 +285,20 @@ public class ProxiGazBeans {
         bootstrapEmail,
         bootstrapPassword,
         searchRadiusMeters,
-        searchRadiusMaxMeters);
+        searchRadiusMaxMeters,
+            nearbyRateLimitPerMinute);
   }
+
+    @Bean
+    public FindNearbyVendorsUseCase findNearbyVendorsUseCase(
+            GeoQueryPort geoQueryPort,
+            BrandRepository brandRepository,
+            Configurations configurations,
+            RateLimiter rateLimiter,
+            Clock clock) {
+        return new FindNearbyVendorsUseCase(
+                geoQueryPort, brandRepository, configurations, rateLimiter, clock);
+    }
 
   @Bean
   public GetSettingsUseCase getSettingsUseCase(Configurations configurations) {

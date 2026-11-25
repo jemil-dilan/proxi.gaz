@@ -28,5 +28,7 @@
 		relativeToChangelogFile="true" />
 	<include file="internal/v-11-open-now-on-vendor.xml"
 		relativeToChangelogFile="true" />
+	<include file="internal/v-12-local-demo-offers.xml"
+		relativeToChangelogFile="true" />
 </databaseChangeLog>
 

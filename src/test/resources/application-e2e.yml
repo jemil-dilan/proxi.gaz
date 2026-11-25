@@ -17,6 +17,8 @@ proxigaz:
   search:
     radius-meters: 4000
     radius-max-meters: 12000
+  nearby:
+    rate-limit-per-minute: 20
 logging:
   level:
     cm.jemil.proxi.gaz: "DEBUG"
