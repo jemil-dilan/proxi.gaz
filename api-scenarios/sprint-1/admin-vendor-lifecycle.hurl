@@ -6,7 +6,7 @@
 #   vendor_local_number                     - 9 digits after +237 (Hurl would read "+237..." as a number)
 #
 # Still to come when their tasks land (spec order: ... -> set brand + availability -> public nearby -> quote):
-#   TODO PXG-016/065: give the vendor a brand from the catalogue and set its availability
+#   TODO PXG-065:     the vendor sets its own availability and open status
 #   TODO PXG-066:     find the vendor through the public nearby search
 #   TODO PXG-067:     request a quote
 
@@ -59,6 +59,8 @@ Authorization: Bearer {{admin_token}}
 [Query]
 isActive: true
 HTTP 200
+[Captures]
+reference_brand_id: jsonpath "$[?(@.name == 'Scenario Reference Brand')].id"
 [Asserts]
 jsonpath "$[*].name" contains "Scenario Reference Brand"
 
@@ -159,6 +161,89 @@ Authorization: Bearer {{first_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.name" == "{{vendor_name}} Hub"
+
+
+# 8b. The vendor's offers (PXG-016): add the reference brand, reprice it, then remove it.
+#     The offer stays switched off: availability is the vendor's job (PXG-065).
+POST {{base_url}}/admin/vendors/{{vendor_id}}/brands
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+{
+  "brandId": "{{reference_brand_id}}",
+  "sizeKg": 12.5,
+  "priceWithExchange": 6500,
+  "priceWithoutExchange": 25000,
+  "isAvailable": false
+}
+HTTP 201
+[Captures]
+vendor_brand_id: jsonpath "$.id"
+[Asserts]
+jsonpath "$.vendorId" == "{{vendor_id}}"
+jsonpath "$.brandName" == "Scenario Reference Brand"
+jsonpath "$.sizeKg" == 12.5
+jsonpath "$.isAvailable" == false
+jsonpath "$.warnings" count == 0
+
+POST {{base_url}}/admin/vendors/{{vendor_id}}/brands
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+{
+  "brandId": "{{reference_brand_id}}",
+  "sizeKg": 12.50,
+  "priceWithExchange": 7000,
+  "priceWithoutExchange": 26000,
+  "isAvailable": false
+}
+HTTP 409
+[Asserts]
+jsonpath "$.code" == "PROXIGAZ-409-004"
+
+PUT {{base_url}}/admin/vendors/{{vendor_id}}/brands/{{vendor_brand_id}}
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+{
+  "brandId": "{{reference_brand_id}}",
+  "sizeKg": 12.5,
+  "priceWithExchange": 7000,
+  "priceWithoutExchange": 25000,
+  "isAvailable": false
+}
+HTTP 200
+[Asserts]
+jsonpath "$.id" == "{{vendor_brand_id}}"
+jsonpath "$.priceWithExchange" == 7000
+
+GET {{base_url}}/admin/vendors/{{vendor_id}}/brands
+Authorization: Bearer {{admin_token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 1
+jsonpath "$[0].id" == "{{vendor_brand_id}}"
+
+DELETE {{base_url}}/admin/vendors/{{vendor_id}}/brands/{{vendor_brand_id}}
+Authorization: Bearer {{admin_token}}
+HTTP 204
+
+GET {{base_url}}/admin/vendors/{{vendor_id}}/brands
+Authorization: Bearer {{admin_token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 0
+
+GET {{base_url}}/admin/audit-log
+Authorization: Bearer {{admin_token}}
+[Query]
+targetType: VENDOR_BRAND
+targetId: {{vendor_brand_id}}
+HTTP 200
+[Asserts]
+jsonpath "$.totalElements" == 3
+jsonpath "$.content[0].action" == "VENDOR_BRAND_REMOVED"
+jsonpath "$.content[1].action" == "VENDOR_BRAND_UPDATED"
+jsonpath "$.content[1].metadata.previousPriceWithExchange" == 6500
+jsonpath "$.content[1].metadata.priceWithExchange" == 7000
+jsonpath "$.content[2].action" == "VENDOR_BRAND_ADDED"
 
 
 # 9. Rotation issues a new token and invalidates the old one
