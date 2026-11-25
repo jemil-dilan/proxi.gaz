@@ -4,40 +4,22 @@
  */
 package cm.jemil.proxi.gaz.application.outbound;
 
-import cm.jemil.proxi.gaz.domain.shared.GeoPoint;
+import cm.jemil.proxi.gaz.application.views.NearbySearch;
+import cm.jemil.proxi.gaz.application.views.NearbyVendor;
+import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 /**
- * Port interface for geographic queries. All implementations MUST use PostGIS for distance and
- * proximity calculations. Results must be ranked strictly by geographic distance.
- *
- * <p>Core domain rule: Distance/proximity queries must use PostGIS (ST_DWithin, ST_Distance).
- * Ranking is strictly local.
+ * Geographic queries. Implementations MUST use PostGIS on {@code geography} (distances in metres)
+ * and rank strictly by distance, ties broken by vendor id.
  */
 public interface GeoQueryPort {
 
   /**
-   * Find vendors within a specified radius of a center point.
-   *
-   * <p>Results are ordered by distance from the center point (closest first).
-   *
-   * @param center the center point (typically client location), not null
-   * @param radiusMeters the search radius in meters, must be positive
-   * @param isActive true to filter only active vendors, false to include all vendors
-   * @return list of vendor IDs matching the criteria, ordered by distance; empty list if no vendors
-   *     found
+   * Vendors within {@code radiusMeters} (inclusive) of the centre that have at least one offer
+   * sellable at {@code now} and matching the brand and size filters, nearest first, at most {@code
+   * limit} of them. Each carries only its matching sellable offers, sorted by brand name then size.
+   * Availability follows the single rule of PXG-017.
    */
-  List<UUID> findNearbyVendors(GeoPoint center, int radiusMeters, boolean isActive);
-
-  /**
-   * Calculate the geographic distance between two points in meters.
-   *
-   * <p>Uses PostGIS ST_Distance function on geography type.
-   *
-   * @param pointA first geographic point, not null
-   * @param pointB second geographic point, not null
-   * @return distance in meters between the two points
-   */
-  double calculateDistanceMeters(GeoPoint pointA, GeoPoint pointB);
+  List<NearbyVendor> findNearby(NearbySearch search, Instant now);
 }

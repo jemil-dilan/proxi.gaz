@@ -5,12 +5,10 @@
 package cm.jemil.proxi.gaz.infrastructure;
 
 import cm.jemil.proxi.gaz.application.outbound.Clock;
-import cm.jemil.proxi.gaz.application.outbound.GeoQueryPort;
 import cm.jemil.proxi.gaz.application.outbound.NotificationChannel;
 import cm.jemil.proxi.gaz.application.outbound.OtpProvider;
 import cm.jemil.proxi.gaz.application.outbound.VendorSessionTokenGenerator;
 import cm.jemil.proxi.gaz.application.outbound.VendorSessionTokenHasher;
-import cm.jemil.proxi.gaz.infrastructure.geo.InMemoryGeoQueryPort;
 import cm.jemil.proxi.gaz.infrastructure.notifications.LoggingNotificationChannel;
 import cm.jemil.proxi.gaz.infrastructure.otp.NullOtpProvider;
 import cm.jemil.proxi.gaz.infrastructure.security.SecureVendorSessionTokenGenerator;
@@ -25,7 +23,7 @@ import org.springframework.context.annotation.Profile;
 
 /**
  * Central Spring configuration for all infrastructure adapters. Declares beans for Clock,
- * OtpProvider, NotificationChannel, and GeoQueryPort.
+ * OtpProvider and NotificationChannel.
  */
 @Configuration
 public class InfrastructureBeans {
@@ -66,13 +64,5 @@ public class InfrastructureBeans {
   @Bean
   VendorSessionTokenHasher vendorSessionTokenHasher() {
     return new Sha256VendorSessionTokenHasher();
-  }
-
-  // ==================== Geo Query Port Beans ====================
-
-  @Bean
-  @Profile("test")
-  GeoQueryPort geoQueryPort() {
-    return new InMemoryGeoQueryPort();
   }
 }
