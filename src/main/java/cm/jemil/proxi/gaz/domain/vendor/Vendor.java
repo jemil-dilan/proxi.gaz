@@ -31,6 +31,12 @@ public class Vendor {
   private final @Nullable Money deliveryFeeAmount;
   private boolean active;
 
+  /**
+   * The vendor's own "open now" toggle (ADR 0012). Not part of the profile: new vendors start
+   * closed and only the vendor changes it, through {@link #changeOpenStatus(boolean)}.
+   */
+  private boolean openNow;
+
   public Vendor(
       VendorId id,
       UserId userId,
@@ -111,6 +117,10 @@ public class Vendor {
 
   public void deactivate() {
     active = false;
+  }
+
+  public void changeOpenStatus(boolean openNow) {
+    this.openNow = openNow;
   }
 
   /**

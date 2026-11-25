@@ -63,6 +63,9 @@ class VendorJpa {
   @Column(name = "c_is_active", nullable = false)
   private boolean active;
 
+  @Column(name = "c_is_open_now", nullable = false)
+  private boolean openNow;
+
   @Column(name = "c_reliability_score", nullable = false)
   private Integer reliabilityScore = 0;
 

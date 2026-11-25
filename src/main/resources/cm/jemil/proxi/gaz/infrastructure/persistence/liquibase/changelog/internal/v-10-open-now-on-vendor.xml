@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+	xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+	<changeSet id="PXG-065:1" author="Jemil-Dilan">
+		<comment>"Open now" is one toggle for the whole shop (ADR 0012): it
+			moves from t_vendor_brands, where it was never mapped or written,
+			to
+			t_vendors. Vendors start closed.</comment>
+		<addColumn tableName="t_vendors">
+			<column name="c_is_open_now" type="boolean"
+				defaultValueBoolean="false">
+				<constraints nullable="false" />
+			</column>
+		</addColumn>
+		<dropColumn tableName="t_vendor_brands"
+			columnName="c_is_open_now" />
+		<rollback>
+			<addColumn tableName="t_vendor_brands">
+				<column name="c_is_open_now" type="boolean"
+					defaultValueBoolean="false">
+					<constraints nullable="false" />
+				</column>
+			</addColumn>
+			<dropColumn tableName="t_vendors"
+				columnName="c_is_open_now" />
+		</rollback>
+	</changeSet>
+
+	<changeSet id="PXG-065:2" author="Jemil-Dilan">
+		<comment>Append-only log of vendor self-service actions (ADR 0026),
+			read later for freshness KPIs. c_target_id is the vendor brand
+			offer
+			for availability changes and null for the open toggle.</comment>
+		<createTable tableName="t_vendor_activity_log">
+			<column name="c_id" type="uuid">
+				<constraints nullable="false" primaryKey="true"
+					primaryKeyName="pk_vendor_activity_log" />
+			</column>
+			<column name="c_vendor_id" type="uuid">
+				<constraints nullable="false"
+					foreignKeyName="fk_vendor_activity_log_vendor"
+					references="t_vendors(c_id)" />
+			</column>
+			<column name="c_action" type="varchar(64)">
+				<constraints nullable="false" />
+			</column>
+			<column name="c_target_id" type="uuid" />
+			<column name="c_metadata" type="jsonb"
+				defaultValueComputed="'{}'::jsonb">
+				<constraints nullable="false" />
+			</column>
+			<column name="c_created_at" type="timestamptz"
+				defaultValueComputed="NOW()">
+				<constraints nullable="false" />
+			</column>
+			<column name="c_seq" type="bigint" autoIncrement="true">
+				<constraints nullable="false" unique="true"
+					uniqueConstraintName="uq_vendor_activity_log_seq" />
+			</column>
+		</createTable>
+		<createIndex tableName="t_vendor_activity_log"
+			indexName="idx_vendor_activity_log_vendor">
+			<column name="c_vendor_id" />
+			<column name="c_created_at" descending="true" />
+			<column name="c_seq" descending="true" />
+		</createIndex>
+	</changeSet>
+
+</databaseChangeLog>

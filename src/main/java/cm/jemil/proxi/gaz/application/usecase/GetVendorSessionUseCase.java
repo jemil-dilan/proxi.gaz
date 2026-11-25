@@ -21,8 +21,8 @@ public class GetVendorSessionUseCase {
       throw new VendorInactiveException();
     }
 
-    return new Response(vendor.getId(), vendor.getName());
+    return new Response(vendor.getId(), vendor.getName(), vendor.isOpenNow());
   }
 
-  public record Response(VendorId vendorId, VendorName name) {}
+  public record Response(VendorId vendorId, VendorName name, boolean openNow) {}
 }

@@ -40,6 +40,9 @@ public class VendorOfferSteps implements En {
   private JsonPath lastOffer;
   private List<String> listedOffers = List.of();
 
+  /** One-time session tokens of the vendors created in this scenario. */
+  private final Map<UUID, String> vendorTokens = new HashMap<>();
+
   public VendorOfferSteps(HttpClient httpClient, JdbcTemplate jdbcTemplate) {
 
     Given(
@@ -75,6 +78,7 @@ public class VendorOfferSteps implements En {
           assertThat(response.statusCode()).as(response.asString()).isEqualTo(201);
           var vendorId = UUID.fromString(response.jsonPath().getString("vendorId"));
           httpClient.setLastVendorId(vendorId);
+          vendorTokens.put(vendorId, response.jsonPath().getString("sessionToken"));
         });
 
     Given("I am not connected", httpClient::clearAccessToken);
@@ -139,22 +143,109 @@ public class VendorOfferSteps implements En {
         "I list the vendor's offers",
         () -> {
           var response = authorized(httpClient).get(offersPath(httpClient.getLastVendorId()));
-          httpClient.recordResponse(response.statusCode(), response.asString());
-          assertThat(response.statusCode()).as(response.asString()).isEqualTo(200);
-          var json = response.jsonPath();
-          var names = json.getList("brandName", String.class);
-          List<Object> sizes = json.getList("sizeKg");
-          listedOffers =
-              IntStream.range(0, names.size())
-                  .mapToObj(
-                      i ->
-                          names.get(i)
-                              + " "
-                              + new BigDecimal(sizes.get(i).toString())
-                                  .stripTrailingZeros()
-                                  .toPlainString())
-                  .toList();
+          listedOffers = offers(httpClient, response);
         });
+
+    // --- Vendor self-service (PXG-065) ---
+
+    When(
+        "I sign in as that vendor",
+        () -> httpClient.setAccessToken(vendorTokens.get(httpClient.getLastVendorId())));
+
+    When(
+        "I list my offers",
+        () -> listedOffers = offers(httpClient, authorized(httpClient).get("/vendor/brands")));
+
+    When(
+        "I try to list my offers",
+        () -> record(httpClient, authorized(httpClient).get("/vendor/brands")));
+
+    When(
+        "I switch the last offer off as admin",
+        () -> {
+          var response = put(httpClient, offerVendorId, false);
+          assertThat(response.statusCode()).as(response.asString()).isEqualTo(200);
+          lastOffer = response.jsonPath();
+        });
+
+    When(
+        "I switch the last offer on without an end",
+        () -> lastOffer = switchOffer(httpClient, Map.of("isAvailable", true), 200));
+
+    When(
+        "I switch the last offer off",
+        () -> lastOffer = switchOffer(httpClient, Map.of("isAvailable", false), 200));
+
+    When(
+        "I try to switch the last offer on",
+        () -> switchOffer(httpClient, Map.of("isAvailable", true), null));
+
+    When(
+        "I try to switch the last offer on until an hour ago",
+        () ->
+            switchOffer(
+                httpClient,
+                Map.of(
+                    "isAvailable",
+                    true,
+                    "availableUntil",
+                    LocalDateTime.ofInstant(
+                            Instant.now().minus(1, ChronoUnit.HOURS), ZoneOffset.UTC)
+                        .toString()),
+                null));
+
+    Then(
+        "the last offer is available until the end of the day in Douala",
+        () -> {
+          var douala = java.time.ZoneId.of("Africa/Douala");
+          var endOfDay =
+              java.time.LocalDate.now(douala).plusDays(1).atStartOfDay(douala).toInstant();
+          assertThat(lastOffer.getBoolean("isAvailable")).isTrue();
+          assertThat(LocalDateTime.parse(lastOffer.getString("availableUntil")))
+              .isEqualTo(LocalDateTime.ofInstant(endOfDay, ZoneOffset.UTC));
+        });
+
+    Then(
+        "the last offer is unavailable",
+        () -> {
+          assertThat(lastOffer.getBoolean("isAvailable")).isFalse();
+          assertThat(lastOffer.getString("availableUntil")).isNull();
+        });
+
+    When("I open my shop", () -> setOpenStatus(httpClient, true, 200));
+
+    When("I close my shop", () -> setOpenStatus(httpClient, false, 200));
+
+    When("I try to open my shop", () -> setOpenStatus(httpClient, true, null));
+
+    Then(
+        "my session shows the shop {word}",
+        (String state) -> {
+          var response = authorized(httpClient).get("/vendor/session");
+          assertThat(response.statusCode()).as(response.asString()).isEqualTo(200);
+          assertThat(response.jsonPath().getBoolean("isOpenNow")).isEqualTo("open".equals(state));
+        });
+
+    Then(
+        "the admin vendor detail shows open now {word}",
+        (String expected) -> {
+          var response =
+              authorized(httpClient).get("/admin/vendors/" + httpClient.getLastVendorId());
+          assertThat(response.statusCode()).as(response.asString()).isEqualTo(200);
+          assertThat(response.jsonPath().getBoolean("isOpenNow"))
+              .isEqualTo(Boolean.parseBoolean(expected));
+        });
+
+    Then(
+        "the vendor activity log lists {string}",
+        (String expected) ->
+            assertThat(
+                    jdbcTemplate.queryForList(
+                        "SELECT c_action FROM t_vendor_activity_log WHERE c_vendor_id = ?"
+                            + " ORDER BY c_seq",
+                        String.class,
+                        httpClient.getLastVendorId()))
+                .containsExactlyElementsOf(Arrays.asList(expected.split(", "))));
 
     When(
         "I try to list the vendor's offers",
@@ -217,6 +308,48 @@ public class VendorOfferSteps implements En {
         });
   }
 
+  /** "Brand size" labels of a 200 offer list, in response order. */
+  private static List<String> offers(HttpClient httpClient, Response response) {
+    record(httpClient, response);
+    assertThat(response.statusCode()).as(response.asString()).isEqualTo(200);
+    var json = response.jsonPath();
+    var names = json.getList("brandName", String.class);
+    List<Object> sizes = json.getList("sizeKg");
+    return IntStream.range(0, names.size())
+        .mapToObj(
+            i ->
+                names.get(i)
+                    + " "
+                    + new BigDecimal(sizes.get(i).toString()).stripTrailingZeros().toPlainString())
+        .toList();
+  }
+
+  /** Vendor switch of the last offer; asserts the status when {@code expectedStatus} is set. */
+  private JsonPath switchOffer(
+      HttpClient httpClient, Map<String, Object> body, Integer expectedStatus) {
+    var response =
+        record(
+            httpClient,
+            authorized(httpClient)
+                .body(body)
+                .put("/vendor/brands/" + lastOffer.getString("id") + "/availability"));
+    if (expectedStatus != null) {
+      assertThat(response.statusCode()).as(response.asString()).isEqualTo(expectedStatus);
+    }
+    return response.jsonPath();
+  }
+
+  private static void setOpenStatus(HttpClient httpClient, boolean open, Integer expectedStatus) {
+    var response =
+        record(
+            httpClient,
+            authorized(httpClient).body(Map.of("isOpenNow", open)).put("/vendor/open-status"));
+    if (expectedStatus != null) {
+      assertThat(response.statusCode()).as(response.asString()).isEqualTo(expectedStatus);
+      assertThat(response.jsonPath().getBoolean("isOpenNow")).isEqualTo(open);
+    }
+  }
+
   private Map<String, Object> offerBody(
       String brand, String sizeKg, int withExchange, int withoutExchange, Instant until) {
     var body = new HashMap<String, Object>();
@@ -264,14 +397,31 @@ public class VendorOfferSteps implements En {
     return record(httpClient, authorized(httpClient).body(body).post(offersPath(vendorId)));
   }
 
+  /** Admin replacement keeping prices, with the given availability. */
+  private Response put(HttpClient httpClient, UUID vendorId, boolean available) {
+    return put(
+        httpClient,
+        vendorId,
+        lastOffer.getInt("priceWithExchange"),
+        lastOffer.getInt("priceWithoutExchange"),
+        available);
+  }
+
   private Response put(HttpClient httpClient, UUID vendorId, int withExchange, int without) {
+    return put(httpClient, vendorId, withExchange, without, true);
+  }
+
+  private Response put(
+      HttpClient httpClient, UUID vendorId, int withExchange, int without, boolean available) {
     var body = new HashMap<String, Object>();
     body.put("brandId", lastOffer.getString("brandId"));
     body.put("sizeKg", new BigDecimal(lastOffer.getString("sizeKg")));
     body.put("priceWithExchange", money(withExchange));
     body.put("priceWithoutExchange", money(without));
-    body.put("isAvailable", true);
-    body.put("availableUntil", LocalDateTime.ofInstant(future(), ZoneOffset.UTC).toString());
+    body.put("isAvailable", available);
+    if (available) {
+      body.put("availableUntil", LocalDateTime.ofInstant(future(), ZoneOffset.UTC).toString());
+    }
     return record(
         httpClient,
         authorized(httpClient)

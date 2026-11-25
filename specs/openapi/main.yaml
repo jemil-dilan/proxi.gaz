@@ -25,6 +25,8 @@ tags:
     description: "Gas brand reference catalogue"
   - name: "VendorBrand"
     description: "Brands, bottle sizes and prices a vendor sells"
+  - name: "VendorSelfService"
+    description: "Operations a vendor performs with its own session"
 paths:
   /admin/vendors:
     get:
@@ -314,6 +316,99 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VendorSessionIdentityDTO"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /vendor/brands:
+    get:
+      tags:
+        - "VendorSelfService"
+      summary: "List my brand offers"
+      description: "Returns the authenticated vendor's current offers (removed ones excluded), sorted by brand name (case-insensitive) then bottle size. The vendor comes from the session, never from the request."
+      operationId: "listOwnVendorBrands"
+      security:
+        - vendorSessionAuth: []
+      responses:
+        "200":
+          description: "My brand offers"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/VendorBrandDTO"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /vendor/brands/{vendorBrandId}/availability:
+    put:
+      tags:
+        - "VendorSelfService"
+      summary: "Switch one of my offers on or off"
+      description: "Sets whether an offer is sellable and until when. Switching on without `availableUntil` keeps the offer on until the end of the current day in Africa/Douala (next local midnight, i.e. 23:00 UTC). Brand, size and prices cannot be changed here. An offer of another vendor, or a removed one, is not found (`PROXIGAZ-404-003`). Every call is recorded in the vendor activity log."
+      operationId: "setOwnVendorBrandAvailability"
+      security:
+        - vendorSessionAuth: []
+      parameters:
+        - name: "vendorBrandId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VendorBrandAvailabilityDTO"
+      responses:
+        "200":
+          description: "Offer availability updated"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VendorBrandDTO"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /vendor/open-status:
+    put:
+      tags:
+        - "VendorSelfService"
+      summary: "Open or close my shop"
+      description: "One toggle for the whole shop (ADR 0012): a closed vendor sells nothing, whatever its offers say. Every call is recorded in the vendor activity log."
+      operationId: "setVendorOpenStatus"
+      security:
+        - vendorSessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VendorOpenStatusDTO"
+      responses:
+        "200":
+          description: "Open status updated"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VendorOpenStatusDTO"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1010,6 +1105,7 @@ components:
         - "longitude"
         - "isStation"
         - "isActive"
+        - "isOpenNow"
       properties:
         vendorId:
           type: "string"
@@ -1040,6 +1136,9 @@ components:
           $ref: "#/components/schemas/MoneyDTO"
         isActive:
           type: "boolean"
+        isOpenNow:
+          type: "boolean"
+          description: "Whether the shop is open now. Set by the vendor (`PUT /vendor/open-status`), read-only for admins."
         createdAt:
           type: "string"
           format: "date-time"
@@ -1105,6 +1204,9 @@ components:
         isActive:
           type: "boolean"
           description: "Whether the vendor is active"
+        isOpenNow:
+          type: "boolean"
+          description: "Whether the shop is open now (the vendor's own toggle)"
     AuditTargetTypeDTO:
       type: "string"
       description: "Audit target types accepted by the `targetType` filter."
@@ -1338,6 +1440,25 @@ components:
             type: "string"
             x-extensible-enum:
               - "PRICE_WITHOUT_EXCHANGE_NOT_HIGHER"
+    VendorBrandAvailabilityDTO:
+      type: "object"
+      required:
+        - "isAvailable"
+      properties:
+        isAvailable:
+          type: "boolean"
+        availableUntil:
+          type: "string"
+          format: "date-time"
+          nullable: true
+          description: "UTC instant until which the offer is sellable; must be in the future. Omitted when switching on: end of the current day in Africa/Douala. Ignored when switching off."
+    VendorOpenStatusDTO:
+      type: "object"
+      required:
+        - "isOpenNow"
+      properties:
+        isOpenNow:
+          type: "boolean"
     ProblemDTO:
       type: "object"
       description: "RFC 7807 Problem Details"

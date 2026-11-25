@@ -62,6 +62,27 @@ class VendorTest {
     assertThat(vendor.isActive()).isFalse();
   }
 
+  @Test
+  void openStatus_shouldStartClosedAndFollowTheVendorsToggle() {
+    var vendor = vendor(UserId.generate(), "Vendor", true);
+    assertThat(vendor.isOpenNow()).isFalse();
+
+    vendor.changeOpenStatus(true);
+    assertThat(vendor.isOpenNow()).isTrue();
+
+    vendor.changeOpenStatus(false);
+    assertThat(vendor.isOpenNow()).isFalse();
+  }
+
+  @Test
+  void profileChangesTo_shouldIgnoreTheOpenStatus() {
+    var before = vendor(UserId.generate(), "Vendor", true);
+    var after = vendor(before.getUserId(), "Vendor", true);
+    after.changeOpenStatus(true);
+
+    assertThat(before.profileChangesTo(after)).isEmpty();
+  }
+
   private Vendor vendor(UserId userId, String name, boolean active) {
     return Vendor.of(
         userId,
