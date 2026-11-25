@@ -14,6 +14,9 @@ proxigaz:
       enabled: true
       email: "pxg010-admin@example.test"
       password: "PXG010-test-password"
+  search:
+    radius-meters: 4000
+    radius-max-meters: 12000
 logging:
   level:
     cm.jemil.proxi.gaz: "DEBUG"

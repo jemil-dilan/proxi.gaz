@@ -33,6 +33,7 @@ import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAuditLogUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetBrandsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetDemoByIdUseCase;
+import cm.jemil.proxi.gaz.application.usecase.GetSettingsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorByIdUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorOffersUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorSessionUseCase;
@@ -48,6 +49,7 @@ import cm.jemil.proxi.gaz.application.usecase.UpdateVendorOfferUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorUseCase;
 import cm.jemil.proxi.gaz.application.usecase.ValidateVendorSessionUseCase;
+import cm.jemil.proxi.gaz.domain.shared.SearchRadiusPolicy;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -267,8 +269,20 @@ public class ProxiGazBeans {
       @Value("${proxigaz.security.jwt.secret:}") String secret,
       @Value("${proxigaz.admin.bootstrap.enabled:false}") boolean bootstrapEnabled,
       @Value("${proxigaz.admin.bootstrap.email:}") String bootstrapEmail,
-      @Value("${proxigaz.admin.bootstrap.password:}") String bootstrapPassword) {
+      @Value("${proxigaz.admin.bootstrap.password:}") String bootstrapPassword,
+      @Value("${proxigaz.search.radius-meters:5000}") int searchRadiusMeters,
+      @Value("${proxigaz.search.radius-max-meters:15000}") int searchRadiusMaxMeters) {
     return new ConfigurationsImpl(
-        accessTokenTtl, secret, bootstrapEnabled, bootstrapEmail, bootstrapPassword);
+        accessTokenTtl,
+        secret,
+        bootstrapEnabled,
+        bootstrapEmail,
+        bootstrapPassword,
+        new SearchRadiusPolicy(searchRadiusMeters, searchRadiusMaxMeters));
+  }
+
+  @Bean
+  public GetSettingsUseCase getSettingsUseCase(Configurations configurations) {
+    return new GetSettingsUseCase(configurations);
   }
 }

@@ -4,6 +4,7 @@
  */
 package cm.jemil.proxi.gaz.application.outbound;
 
+import cm.jemil.proxi.gaz.domain.shared.SearchRadiusPolicy;
 import java.time.Duration;
 
 public interface Configurations {
@@ -16,4 +17,6 @@ public interface Configurations {
   String bootstrapEmail();
 
   String bootstrapPassword();
+
+  SearchRadiusPolicy searchRadius();
 }
