@@ -6,7 +6,6 @@
 #   vendor_local_number                     - 9 digits after +237 (Hurl would read "+237..." as a number)
 #
 # Still to come when their tasks land (spec order: ... -> set brand + availability -> public nearby -> quote):
-#   TODO PXG-066:     find the vendor through the public nearby search
 #   TODO PXG-067:     request a quote
 
 
@@ -387,6 +386,27 @@ Authorization: Bearer {{admin_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.isOpenNow" == true
+
+# 8d. Public nearby search (PXG-066): no credentials; the open vendor is found by brand name,
+#     without its phone number; the response is never cached.
+GET {{base_url}}/vendors/nearby
+[Query]
+lat: 4.0511
+lng: 9.7679
+brand: scenario reference BRAND
+sizeKg: 12.5
+HTTP 200
+[Asserts]
+header "Cache-Control" contains "no-store"
+jsonpath "$.radiusMeters" isInteger
+jsonpath "$.vendors[*].vendorId" contains "{{vendor_id}}"
+body not contains "{{vendor_local_number}}"
+
+GET {{base_url}}/vendors/nearby
+[Query]
+lat: 0.5
+lng: 9.7048
+HTTP 400
 
 PUT {{base_url}}/vendor/open-status
 Authorization: Bearer {{first_token}}
