@@ -34,6 +34,19 @@ jsonpath "$.email" == "{{admin_email}}"
 jsonpath "$.roles" contains "admin"
 
 
+# 2a. Effective settings (PXG-021). Values depend on the environment; only their consistency is
+#     asserted here.
+GET {{base_url}}/admin/settings
+Authorization: Bearer {{admin_token}}
+HTTP 200
+[Captures]
+radius_max: jsonpath "$.searchRadiusMaxMeters"
+[Asserts]
+jsonpath "$.searchRadiusMeters" isInteger
+jsonpath "$.searchRadiusMeters" >= 1
+jsonpath "$.searchRadiusMeters" <= {{radius_max}}
+
+
 # 2b. The brand catalogue (PXG-064). Brands cannot be deleted, so the scenario uses one fixed
 #     brand: created on the first run against an environment (201), already there afterwards (409).
 POST {{base_url}}/admin/brands
