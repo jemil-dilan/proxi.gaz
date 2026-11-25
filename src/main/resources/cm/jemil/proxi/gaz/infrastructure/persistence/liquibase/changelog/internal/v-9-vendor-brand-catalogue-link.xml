@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+	xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+	<changeSet id="PXG-016:1" author="Jemil-Dilan">
+		<preConditions onFail="HALT"
+			onFailMessage="t_vendor_brands must be empty: c_brand_name is dropped without a data migration">
+			<sqlCheck expectedResult="0">SELECT COUNT(*) FROM
+				t_vendor_brands</sqlCheck>
+		</preConditions>
+		<comment>Vendor offers reference the brand catalogue instead of a
+			free-text name (PXG-016, Analysis §4.3). Removal is soft
+			(c_deleted_at), so uniqueness only applies to current offers.
+			c_is_open_now stays until PXG-065 moves it to t_vendors (ADR 0012).</comment>
+		<dropColumn tableName="t_vendor_brands"
+			columnName="c_brand_name" />
+		<addColumn tableName="t_vendor_brands">
+			<column name="c_brand_id" type="uuid">
+				<constraints nullable="false"
+					foreignKeyName="fk_vendor_brands_brand" references="t_brands(c_id)" />
+			</column>
+			<column name="c_created_at" type="timestamptz"
+				defaultValueComputed="NOW()">
+				<constraints nullable="false" />
+			</column>
+			<column name="c_updated_at" type="timestamptz"
+				defaultValueComputed="NOW()">
+				<constraints nullable="false" />
+			</column>
+			<column name="c_deleted_at" type="timestamptz" />
+		</addColumn>
+		<sql>ALTER TABLE t_vendor_brands
+			ADD CONSTRAINT
+			ck_vendor_brands_prices_positive
+			CHECK (c_price_with_exchange &gt; 0
+			AND c_price_without_exchange &gt; 0)</sql>
+		<sql>ALTER TABLE t_vendor_brands
+			ADD CONSTRAINT
+			ck_vendor_brands_size_range
+			CHECK (c_size_kg &gt; 0 AND c_size_kg
+			&lt;= 50)</sql>
+		<sql>CREATE UNIQUE INDEX uq_vendor_brands_current_offer ON
+			t_vendor_brands
+			(c_vendor_id, c_brand_id, c_size_kg) WHERE
+			c_deleted_at IS NULL</sql>
+		<createIndex tableName="t_vendor_brands"
+			indexName="idx_vendor_brands_brand_id">
+			<column name="c_brand_id" />
+		</createIndex>
+		<rollback>
+			<dropIndex tableName="t_vendor_brands"
+				indexName="idx_vendor_brands_brand_id" />
+			<sql>DROP INDEX uq_vendor_brands_current_offer</sql>
+			<sql>ALTER TABLE t_vendor_brands
+				DROP CONSTRAINT
+				ck_vendor_brands_size_range,
+				DROP CONSTRAINT
+				ck_vendor_brands_prices_positive</sql>
+			<dropColumn tableName="t_vendor_brands"
+				columnName="c_deleted_at" />
+			<dropColumn tableName="t_vendor_brands"
+				columnName="c_updated_at" />
+			<dropColumn tableName="t_vendor_brands"
+				columnName="c_created_at" />
+			<dropColumn tableName="t_vendor_brands"
+				columnName="c_brand_id" />
+			<addColumn tableName="t_vendor_brands">
+				<column name="c_brand_name" type="varchar(128)" />
+			</addColumn>
+		</rollback>
+	</changeSet>
+
+</databaseChangeLog>

@@ -12,6 +12,7 @@ import cm.jemil.proxi.gaz.domain.brand.BrandName;
 import cm.jemil.proxi.gaz.domain.shared.CreatedAt;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -43,6 +44,12 @@ class JpaBrandRepository implements BrandRepository {
 
   @Override
   @Transactional(readOnly = true)
+  public Optional<Brand> findById(BrandId id) {
+    return brandSpringRepository.findById(id.value()).map(JpaBrandRepository::toDomain);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public boolean existsByName(BrandName name) {
     return brandSpringRepository.existsByNameKey(name.key());
   }
@@ -57,7 +64,7 @@ class JpaBrandRepository implements BrandRepository {
     return rows.stream().map(JpaBrandRepository::toDomain).toList();
   }
 
-  private static boolean violates(Throwable error, String constraint) {
+  static boolean violates(Throwable error, String constraint) {
     for (var cause = error; cause != null; cause = cause.getCause()) {
       var message = cause.getMessage();
       if (message != null && message.toLowerCase(Locale.ROOT).contains(constraint)) {

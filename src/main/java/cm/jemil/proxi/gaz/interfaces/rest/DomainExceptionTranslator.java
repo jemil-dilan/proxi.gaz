@@ -20,6 +20,9 @@ import cm.jemil.proxi.gaz.domain.user.TooManyLoginAttemptsException;
 import cm.jemil.proxi.gaz.domain.vendor.InvalidVendorSessionException;
 import cm.jemil.proxi.gaz.domain.vendor.VendorInactiveException;
 import cm.jemil.proxi.gaz.domain.vendor.VendorNotFoundException;
+import cm.jemil.proxi.gaz.domain.vendorbrand.BrandNotUsableException;
+import cm.jemil.proxi.gaz.domain.vendorbrand.VendorBrandAlreadyExistsException;
+import cm.jemil.proxi.gaz.domain.vendorbrand.VendorBrandNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
 import java.util.List;
@@ -163,9 +166,14 @@ class DomainExceptionTranslator {
 
   private HttpStatus resolveStatus(DomainException ex) {
     return switch (ex) {
-      case DemoNotFoundException _, VendorNotFoundException _ -> HttpStatus.NOT_FOUND;
+      case DemoNotFoundException _, VendorNotFoundException _, VendorBrandNotFoundException _ ->
+          HttpStatus.NOT_FOUND;
       case VendorInactiveException _ -> HttpStatus.FORBIDDEN;
-      case DemoAlreadyExistsException _, BrandAlreadyExistsException _ -> HttpStatus.CONFLICT;
+      case DemoAlreadyExistsException _,
+          BrandAlreadyExistsException _,
+          VendorBrandAlreadyExistsException _ ->
+          HttpStatus.CONFLICT;
+      case BrandNotUsableException _ -> HttpStatus.UNPROCESSABLE_CONTENT;
       case InvalidCredentialsException _,
           InvalidVendorSessionException _,
           InvalidAdminTokenException _ ->

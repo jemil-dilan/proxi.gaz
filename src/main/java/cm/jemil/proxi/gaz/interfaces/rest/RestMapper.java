@@ -23,6 +23,7 @@ import cm.jemil.proxi.gaz.domain.shared.PageData;
 import cm.jemil.proxi.gaz.domain.shared.UserId;
 import cm.jemil.proxi.gaz.domain.vendor.DeliveryFeeType;
 import cm.jemil.proxi.gaz.domain.vendor.VendorId;
+import cm.jemil.proxi.gaz.domain.vendorbrand.VendorBrandDetails;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.AdminLoginDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.AdminProfileDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.AuditLogEntryDTO;
@@ -34,6 +35,7 @@ import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.DemoCreateDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.DemoDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.DemoUpdateDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.LoginResponseDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOnboardingResponseDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorPaginationDTO;
@@ -192,6 +194,26 @@ interface RestMapper {
         brand.name().value(),
         brand.active(),
         mapInstantToLocalDateTime(brand.createdAt().value()));
+  }
+
+  default VendorBrandDTO fromVendorBrand(VendorBrandDetails details) {
+    var vendorBrand = details.vendorBrand();
+    var offer = vendorBrand.offer();
+    var dto =
+        new VendorBrandDTO(
+            vendorBrand.id().value(),
+            vendorBrand.vendorId().value(),
+            offer.brandId().value(),
+            details.brandName().value(),
+            offer.size().kg(),
+            offer.priceWithExchange().amountFcfa(),
+            offer.priceWithoutExchange().amountFcfa(),
+            offer.available(),
+            mapInstantToLocalDateTime(vendorBrand.createdAt().value()),
+            mapInstantToLocalDateTime(vendorBrand.updatedAt()),
+            offer.warnings().stream().map(Enum::name).toList());
+    dto.setAvailableUntil(mapInstantToLocalDateTime(offer.availableUntil()));
+    return dto;
   }
 
   default AuditLogPaginationDTO fromAuditLog(PageData<AuditLogView> page) {

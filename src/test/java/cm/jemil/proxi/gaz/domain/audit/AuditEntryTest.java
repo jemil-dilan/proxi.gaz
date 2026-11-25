@@ -73,6 +73,17 @@ class AuditEntryTest {
   }
 
   @Test
+  void vendorBrand_shouldBuildAVendorBrandEntry() {
+    var entry =
+        AuditEntry.vendorBrand(
+            ADMIN, AuditAction.VENDOR_BRAND_REMOVED, TARGET, AuditMetadata.empty(), NOW);
+
+    assertThat(entry.targetType()).isEqualTo(AuditTargetType.VENDOR_BRAND);
+    assertThat(entry.action()).isEqualTo(AuditAction.VENDOR_BRAND_REMOVED);
+    assertThat(entry.targetId()).isEqualTo(TARGET);
+  }
+
+  @Test
   void statusAction_shouldMapTheNewState() {
     assertThat(AuditAction.forStatus(true)).isEqualTo(AuditAction.VENDOR_ACTIVATED);
     assertThat(AuditAction.forStatus(false)).isEqualTo(AuditAction.VENDOR_DEACTIVATED);
