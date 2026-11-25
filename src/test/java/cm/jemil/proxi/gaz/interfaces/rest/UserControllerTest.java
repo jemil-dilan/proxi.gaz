@@ -10,9 +10,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import cm.jemil.proxi.gaz.application.usecase.GetSettingsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.LoginAdminUseCase;
 import cm.jemil.proxi.gaz.domain.shared.Email;
+import cm.jemil.proxi.gaz.domain.shared.SearchRadiusPolicy;
 import cm.jemil.proxi.gaz.domain.shared.UserId;
 import cm.jemil.proxi.gaz.domain.user.InvalidAdminTokenException;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.AdminProfileDTO;
@@ -148,7 +151,10 @@ class UserControllerTest {
 
     var controller =
         new UserController(
-            restMapper, mock(LoginAdminUseCase.class), mock(HttpServletRequest.class));
+            restMapper,
+            mock(LoginAdminUseCase.class),
+            mock(GetSettingsUseCase.class),
+            mock(HttpServletRequest.class));
 
     var response = controller.getAdminProfile();
 
@@ -160,8 +166,29 @@ class UserControllerTest {
             eq(UserId.from(userId)), eq(Email.from("admin@example.test")), eq(List.of("admin")));
   }
 
+  @Test
+  void getSettings_shouldExposeTheEffectiveSearchRadius() {
+    var useCase = mock(GetSettingsUseCase.class);
+    when(useCase.execute()).thenReturn((new SearchRadiusPolicy(4000, 12000)));
+    var controller =
+        new UserController(
+            mock(RestMapper.class),
+            mock(LoginAdminUseCase.class),
+            useCase,
+            mock(HttpServletRequest.class));
+
+    var response = controller.getSettings();
+
+    assertThat(response.getStatusCode().value()).isEqualTo(200);
+    assertThat(response.getBody().getSearchRadiusMeters()).isEqualTo(4000);
+    assertThat(response.getBody().getSearchRadiusMaxMeters()).isEqualTo(12000);
+  }
+
   private UserController controller() {
     return new UserController(
-        mock(RestMapper.class), mock(LoginAdminUseCase.class), mock(HttpServletRequest.class));
+        mock(RestMapper.class),
+        mock(LoginAdminUseCase.class),
+        mock(GetSettingsUseCase.class),
+        mock(HttpServletRequest.class));
   }
 }

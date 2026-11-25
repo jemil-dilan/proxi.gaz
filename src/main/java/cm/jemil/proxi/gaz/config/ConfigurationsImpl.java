@@ -5,7 +5,6 @@
 package cm.jemil.proxi.gaz.config;
 
 import cm.jemil.proxi.gaz.application.outbound.Configurations;
-import cm.jemil.proxi.gaz.domain.shared.SearchRadiusPolicy;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 
@@ -16,7 +15,8 @@ public class ConfigurationsImpl implements Configurations {
   private final boolean bootstrapEnabled;
   private final String bootstrapEmail;
   private final String bootstrapPassword;
-  private final SearchRadiusPolicy searchRadius;
+  private final int searchRadiusMeters;
+  private final int searchRadiusMaxMeters;
 
   @Override
   public Duration accessTokenTtl() {
@@ -44,7 +44,12 @@ public class ConfigurationsImpl implements Configurations {
   }
 
   @Override
-  public SearchRadiusPolicy searchRadius() {
-    return searchRadius;
+  public int searchRadiusMeters() {
+    return searchRadiusMeters;
+  }
+
+  @Override
+  public int searchRadiusMaxMeters() {
+    return searchRadiusMaxMeters;
   }
 }

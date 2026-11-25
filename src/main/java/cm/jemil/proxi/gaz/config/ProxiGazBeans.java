@@ -49,7 +49,6 @@ import cm.jemil.proxi.gaz.application.usecase.UpdateVendorOfferUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorUseCase;
 import cm.jemil.proxi.gaz.application.usecase.ValidateVendorSessionUseCase;
-import cm.jemil.proxi.gaz.domain.shared.SearchRadiusPolicy;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -278,7 +277,8 @@ public class ProxiGazBeans {
         bootstrapEnabled,
         bootstrapEmail,
         bootstrapPassword,
-        new SearchRadiusPolicy(searchRadiusMeters, searchRadiusMaxMeters));
+        searchRadiusMeters,
+        searchRadiusMaxMeters);
   }
 
   @Bean

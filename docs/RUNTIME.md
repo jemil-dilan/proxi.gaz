@@ -92,6 +92,8 @@ Application settings use the single `proxigaz` root in `application.yaml` and bi
 | `PROXIGAZ_ADMIN_BOOTSTRAP_ENABLED` | Create the initial admin at startup when set to `true` | `false` (unset) |
 | `PROXIGAZ_ADMIN_BOOTSTRAP_EMAIL` | Initial admin email; required when bootstrap is enabled | unset |
 | `PROXIGAZ_ADMIN_BOOTSTRAP_PASSWORD` | Initial admin password; BCrypt-hashed before storage; required when enabled | unset |
+| `PROXIGAZ_SEARCH_RADIUS_METERS` | Nearby search radius when the client asks for none (≥ 1) | `5000` |
+| `PROXIGAZ_SEARCH_RADIUS_MAX_METERS` | Largest radius a client may ask for; larger requests are capped (≥ the default). An invalid pair stops startup. Both are shown by `GET /admin/settings` | `15000` |
 | `PROXIGAZ_SLOW_QUERY_MS` | Queries slower than this many milliseconds are logged on `org.hibernate.SQL_SLOW` | `500` |
 | `LOGGING_LEVEL_<LOGGER>` | Raise any logger without a redeploy, e.g. `LOGGING_LEVEL_ORG_HIBERNATE_SQL=DEBUG` | see [Logging](#logging) |
 

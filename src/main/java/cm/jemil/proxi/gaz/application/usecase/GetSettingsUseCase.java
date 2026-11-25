@@ -13,9 +13,8 @@ public class GetSettingsUseCase {
   private final Configurations configurations;
 
   /** Effective operational settings (ADR 0020); never secrets or security configuration. */
-  public Settings execute() {
-    return new Settings(configurations.searchRadius());
+  public SearchRadiusPolicy execute() {
+    return new SearchRadiusPolicy(
+        configurations.searchRadiusMeters(), configurations.searchRadiusMaxMeters());
   }
-
-  public record Settings(SearchRadiusPolicy searchRadius) {}
 }

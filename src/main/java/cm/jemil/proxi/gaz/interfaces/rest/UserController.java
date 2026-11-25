@@ -6,6 +6,7 @@ package cm.jemil.proxi.gaz.interfaces.rest;
 
 import static org.springframework.http.HttpStatus.OK;
 
+import cm.jemil.proxi.gaz.application.usecase.GetSettingsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.LoginAdminUseCase;
 import cm.jemil.proxi.gaz.domain.InvalidDomainValueException;
 import cm.jemil.proxi.gaz.domain.shared.Email;
@@ -14,6 +15,7 @@ import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.api.UserApi;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.AdminLoginDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.AdminProfileDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.LoginResponseDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.SettingsDTO;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +28,14 @@ class UserController implements UserApi {
 
   private final RestMapper restMapper;
   private final LoginAdminUseCase loginAdminUseCase;
+  private final GetSettingsUseCase getSettingsUseCase;
   private final HttpServletRequest request;
+
+  @Override
+  public ResponseEntity<SettingsDTO> getSettings() {
+    var radius = getSettingsUseCase.execute();
+    return ResponseEntity.ok(new SettingsDTO(radius.defaultMeters(), radius.maxMeters()));
+  }
 
   @Override
   public ResponseEntity<LoginResponseDTO> adminLogin(AdminLoginDTO request) {
