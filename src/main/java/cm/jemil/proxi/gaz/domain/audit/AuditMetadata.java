@@ -5,6 +5,7 @@
 package cm.jemil.proxi.gaz.domain.audit;
 
 import cm.jemil.proxi.gaz.domain.InvalidDomainValueException;
+import cm.jemil.proxi.gaz.domain.vendoroffer.Price;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,8 @@ public record AuditMetadata(Map<String, Object> values) {
   static final String PRICE_WITHOUT_EXCHANGE = "priceWithoutExchange";
   static final String PREVIOUS_PRICE_WITH_EXCHANGE = "previousPriceWithExchange";
   static final String PREVIOUS_PRICE_WITHOUT_EXCHANGE = "previousPriceWithoutExchange";
+  static final String CURRENCY = "currency";
+  static final String PREVIOUS_CURRENCY = "previousCurrency";
 
   private static final Pattern UUID_TEXT =
       Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
@@ -38,6 +41,7 @@ public record AuditMetadata(Map<String, Object> values) {
   public static final Set<String> VENDOR_FIELDS =
       Set.of(
           "name",
+          "email",
           "phone",
           "location",
           "addressText",
@@ -93,15 +97,16 @@ public record AuditMetadata(Map<String, Object> values) {
       UUID vendorId,
       UUID brandId,
       String sizeKg,
-      int priceWithExchange,
-      int priceWithoutExchange,
+      Price priceWithExchange,
+      Price priceWithoutExchange,
       boolean isAvailable) {
     var values = new LinkedHashMap<String, Object>();
     values.put(VENDOR_ID, vendorId.toString());
     values.put(BRAND_ID, brandId.toString());
     values.put(SIZE_KG, sizeKg);
-    values.put(PRICE_WITH_EXCHANGE, priceWithExchange);
-    values.put(PRICE_WITHOUT_EXCHANGE, priceWithoutExchange);
+    values.put(PRICE_WITH_EXCHANGE, priceWithExchange.minorUnits());
+    values.put(PRICE_WITHOUT_EXCHANGE, priceWithoutExchange.minorUnits());
+    values.put(CURRENCY, priceWithExchange.currency().name());
     values.put(IS_AVAILABLE, isAvailable);
     return new AuditMetadata(values);
   }
@@ -109,17 +114,19 @@ public record AuditMetadata(Map<String, Object> values) {
   public static AuditMetadata vendorBrandUpdated(
       UUID vendorId,
       List<String> changedFields,
-      int previousPriceWithExchange,
-      int previousPriceWithoutExchange,
-      int priceWithExchange,
-      int priceWithoutExchange) {
+      Price previousPriceWithExchange,
+      Price previousPriceWithoutExchange,
+      Price priceWithExchange,
+      Price priceWithoutExchange) {
     var values = new LinkedHashMap<String, Object>();
     values.put(VENDOR_ID, vendorId.toString());
     values.put(CHANGED_FIELDS, List.copyOf(changedFields));
-    values.put(PREVIOUS_PRICE_WITH_EXCHANGE, previousPriceWithExchange);
-    values.put(PREVIOUS_PRICE_WITHOUT_EXCHANGE, previousPriceWithoutExchange);
-    values.put(PRICE_WITH_EXCHANGE, priceWithExchange);
-    values.put(PRICE_WITHOUT_EXCHANGE, priceWithoutExchange);
+    values.put(PREVIOUS_PRICE_WITH_EXCHANGE, previousPriceWithExchange.minorUnits());
+    values.put(PREVIOUS_PRICE_WITHOUT_EXCHANGE, previousPriceWithoutExchange.minorUnits());
+    values.put(PRICE_WITH_EXCHANGE, priceWithExchange.minorUnits());
+    values.put(PRICE_WITHOUT_EXCHANGE, priceWithoutExchange.minorUnits());
+    values.put(CURRENCY, priceWithExchange.currency().name());
+    values.put(PREVIOUS_CURRENCY, previousPriceWithExchange.currency().name());
     return new AuditMetadata(values);
   }
 
@@ -146,6 +153,8 @@ public record AuditMetadata(Map<String, Object> values) {
           case VENDOR_ID, BRAND_ID ->
               value instanceof String text && UUID_TEXT.matcher(text).matches();
           case SIZE_KG -> value instanceof String text && DECIMAL_TEXT.matcher(text).matches();
+          case CURRENCY, PREVIOUS_CURRENCY ->
+              value instanceof String text && text.matches("[A-Z]{3}");
           case PRICE_WITH_EXCHANGE,
               PRICE_WITHOUT_EXCHANGE,
               PREVIOUS_PRICE_WITH_EXCHANGE,

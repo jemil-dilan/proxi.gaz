@@ -4,8 +4,10 @@
  */
 package cm.jemil.proxi.gaz.application.views;
 
+import cm.jemil.proxi.gaz.infrastructure.persistence.JpaPhoneNumber;
 import java.time.Instant;
 import java.util.UUID;
+import javax.money.MonetaryAmount;
 import org.locationtech.jts.geom.Point;
 
 public interface VendorView {
@@ -17,7 +19,7 @@ public interface VendorView {
 
     String getName();
 
-    String getPhone();
+    JpaPhoneNumber getPhone();
 
     Point getLocation();
 
@@ -27,7 +29,7 @@ public interface VendorView {
 
     String getDeliveryFeeType();
 
-    Integer getDeliveryFeeAmount();
+    MonetaryAmount getDeliveryFeeAmount();
 
     boolean getIsActive();
 

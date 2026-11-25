@@ -50,7 +50,7 @@ public record AuditEntry(
   public static AuditEntry vendorBrand(
       UserId adminUserId,
       AuditAction action,
-      UUID vendorBrandId,
+      UUID vendorOfferId,
       AuditMetadata metadata,
       CreatedAt createdAt) {
     return new AuditEntry(
@@ -58,7 +58,7 @@ public record AuditEntry(
         adminUserId,
         action,
         AuditTargetType.VENDOR_BRAND,
-        vendorBrandId,
+        vendorOfferId,
         metadata,
         createdAt);
   }

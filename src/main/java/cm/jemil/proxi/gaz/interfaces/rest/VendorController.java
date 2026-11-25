@@ -16,14 +16,13 @@ import cm.jemil.proxi.gaz.application.usecase.UpdateVendorUseCase;
 import cm.jemil.proxi.gaz.config.VendorPrincipal;
 import cm.jemil.proxi.gaz.domain.vendor.InvalidVendorSessionException;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.api.VendorApi;
-import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.CreateVendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOnboardingResponseDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorPaginationDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorSessionIdentityDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorSessionTokenDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorStatusUpdateDTO;
-import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorUpdateDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorWriteDTO;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
@@ -48,7 +47,7 @@ class VendorController implements VendorApi {
   private final GetVendorSessionUseCase getVendorSessionUseCase;
 
   @Override
-  public ResponseEntity<VendorOnboardingResponseDTO> createVendor(CreateVendorDTO request) {
+  public ResponseEntity<VendorOnboardingResponseDTO> createVendor(VendorWriteDTO request) {
     var result =
         createVendorUseCase.execute(
             AuthenticatedAdmin.currentAdminId(), restMapper.toCommand(request));
@@ -73,7 +72,7 @@ class VendorController implements VendorApi {
   }
 
   @Override
-  public ResponseEntity<Void> updateVendor(UUID vendorId, VendorUpdateDTO request) {
+  public ResponseEntity<Void> updateVendor(UUID vendorId, VendorWriteDTO request) {
     updateVendorUseCase.execute(
         AuthenticatedAdmin.currentAdminId(), restMapper.toCommand(vendorId, request));
     return ResponseEntity.noContent().build();

@@ -16,13 +16,13 @@ import cm.jemil.proxi.gaz.application.outbound.RateLimiter;
 import cm.jemil.proxi.gaz.application.outbound.ReferenceGenerator;
 import cm.jemil.proxi.gaz.application.outbound.UnitOfWork;
 import cm.jemil.proxi.gaz.application.outbound.UserRepository;
-import cm.jemil.proxi.gaz.application.outbound.VendorBrandRepository;
+import cm.jemil.proxi.gaz.application.outbound.VendorOfferRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorOnboardingRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorSessionRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorSessionTokenGenerator;
 import cm.jemil.proxi.gaz.application.outbound.VendorSessionTokenHasher;
-import cm.jemil.proxi.gaz.application.usecase.AddVendorBrandUseCase;
+import cm.jemil.proxi.gaz.application.usecase.AddVendorOfferUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateBrandUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateVendorUseCase;
@@ -32,16 +32,16 @@ import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAuditLogUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetBrandsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetDemoByIdUseCase;
-import cm.jemil.proxi.gaz.application.usecase.GetVendorBrandsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorByIdUseCase;
+import cm.jemil.proxi.gaz.application.usecase.GetVendorOffersUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.LoginAdminUseCase;
-import cm.jemil.proxi.gaz.application.usecase.RemoveVendorBrandUseCase;
+import cm.jemil.proxi.gaz.application.usecase.RemoveVendorOfferUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RevokeVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RotateVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetVendorStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateDemoUseCase;
-import cm.jemil.proxi.gaz.application.usecase.UpdateVendorBrandUseCase;
+import cm.jemil.proxi.gaz.application.usecase.UpdateVendorOfferUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorUseCase;
 import cm.jemil.proxi.gaz.application.usecase.ValidateVendorSessionUseCase;
@@ -77,10 +77,11 @@ public class ProxiGazBeans {
   @Bean
   public UpdateVendorUseCase updateVendorUseCase(
       VendorRepository vendorRepository,
+      UserRepository userRepository,
       AuditLogPort auditLog,
       UnitOfWork unitOfWork,
       Clock clock) {
-    return new UpdateVendorUseCase(vendorRepository, auditLog, unitOfWork, clock);
+    return new UpdateVendorUseCase(vendorRepository, userRepository, auditLog, unitOfWork, clock);
   }
 
   @Bean
@@ -104,44 +105,44 @@ public class ProxiGazBeans {
   }
 
   @Bean
-  public AddVendorBrandUseCase addVendorBrandUseCase(
+  public AddVendorOfferUseCase addVendorOfferUseCase(
       VendorRepository vendorRepository,
       BrandRepository brandRepository,
-      VendorBrandRepository vendorBrandRepository,
+      VendorOfferRepository vendorOfferRepository,
       AuditLogPort auditLog,
       UnitOfWork unitOfWork,
       Clock clock) {
-    return new AddVendorBrandUseCase(
-        vendorRepository, brandRepository, vendorBrandRepository, auditLog, unitOfWork, clock);
+    return new AddVendorOfferUseCase(
+        vendorRepository, brandRepository, vendorOfferRepository, auditLog, unitOfWork, clock);
   }
 
   @Bean
-  public UpdateVendorBrandUseCase updateVendorBrandUseCase(
+  public UpdateVendorOfferUseCase updateVendorOfferUseCase(
       VendorRepository vendorRepository,
       BrandRepository brandRepository,
-      VendorBrandRepository vendorBrandRepository,
+      VendorOfferRepository vendorOfferRepository,
       AuditLogPort auditLog,
       UnitOfWork unitOfWork,
       Clock clock) {
-    return new UpdateVendorBrandUseCase(
-        vendorRepository, brandRepository, vendorBrandRepository, auditLog, unitOfWork, clock);
+    return new UpdateVendorOfferUseCase(
+        vendorRepository, brandRepository, vendorOfferRepository, auditLog, unitOfWork, clock);
   }
 
   @Bean
-  public RemoveVendorBrandUseCase removeVendorBrandUseCase(
+  public RemoveVendorOfferUseCase removeVendorOfferUseCase(
       VendorRepository vendorRepository,
-      VendorBrandRepository vendorBrandRepository,
+      VendorOfferRepository vendorOfferRepository,
       AuditLogPort auditLog,
       UnitOfWork unitOfWork,
       Clock clock) {
-    return new RemoveVendorBrandUseCase(
-        vendorRepository, vendorBrandRepository, auditLog, unitOfWork, clock);
+    return new RemoveVendorOfferUseCase(
+        vendorRepository, vendorOfferRepository, auditLog, unitOfWork, clock);
   }
 
   @Bean
-  public GetVendorBrandsUseCase getVendorBrandsUseCase(
-      VendorRepository vendorRepository, VendorBrandRepository vendorBrandRepository) {
-    return new GetVendorBrandsUseCase(vendorRepository, vendorBrandRepository);
+  public GetVendorOffersUseCase getVendorOffersUseCase(
+      VendorRepository vendorRepository, VendorOfferRepository vendorOfferRepository) {
+    return new GetVendorOffersUseCase(vendorRepository, vendorOfferRepository);
   }
 
   @Bean

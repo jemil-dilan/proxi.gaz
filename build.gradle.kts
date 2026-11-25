@@ -44,6 +44,9 @@ dependencies {
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     runtimeOnly("org.postgresql:postgresql")
 
+    implementation("javax.money:money-api:1.1")
+    implementation("org.javamoney:moneta:1.4.4")
+
     // --- test ---
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")

@@ -15,7 +15,7 @@ public interface UserRepository {
 
   void insert(User user);
 
-  Optional<User> findById(UserId id);
+  User findById(UserId id);
 
   Optional<User> findByEmail(Email email);
 

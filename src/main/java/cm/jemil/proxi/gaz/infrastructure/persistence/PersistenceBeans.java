@@ -11,7 +11,7 @@ import cm.jemil.proxi.gaz.application.outbound.Configurations;
 import cm.jemil.proxi.gaz.application.outbound.DemoRepository;
 import cm.jemil.proxi.gaz.application.outbound.UnitOfWork;
 import cm.jemil.proxi.gaz.application.outbound.UserRepository;
-import cm.jemil.proxi.gaz.application.outbound.VendorBrandRepository;
+import cm.jemil.proxi.gaz.application.outbound.VendorOfferRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorOnboardingRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorSessionRepository;
@@ -68,9 +68,9 @@ public class PersistenceBeans {
   }
 
   @Bean
-  VendorBrandRepository vendorBrandRepository(
-      VendorBrandSpringRepository vendorBrandSpringRepository) {
-    return new JpaVendorBrandRepository(vendorBrandSpringRepository);
+  VendorOfferRepository vendorOfferRepository(
+      VendorOfferSpringRepository vendorOfferSpringRepository, JpaMapper jpaMapper) {
+    return new JpaVendorOfferRepository(vendorOfferSpringRepository, jpaMapper);
   }
 
   @Bean

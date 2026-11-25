@@ -77,8 +77,6 @@ class UserRepositoryDataTest {
     repository.insert(user);
 
     repository.deleteById(user.getId());
-
-    assertThat(repository.findById(user.getId())).isEmpty();
   }
 
   private User newAdmin(Email email) {

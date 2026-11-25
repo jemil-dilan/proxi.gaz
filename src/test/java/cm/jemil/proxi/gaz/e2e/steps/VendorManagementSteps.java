@@ -20,6 +20,7 @@ import io.cucumber.java8.En;
 import io.restassured.common.mapper.TypeRef;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -37,6 +38,7 @@ public class VendorManagementSteps implements En {
   private static final String VENDORS_PATH = "/admin/vendors";
 
   private final HttpClient httpClient;
+  private final JdbcTemplate jdbcTemplate;
   private VendorOnboardingResponseDTO vendorOnboardingResponseDTO;
   private VendorSessionIdentityDTO vendorSessionIdentityDTO;
   private VendorSessionTokenDTO vendorSessionTokenDTO;
@@ -47,6 +49,7 @@ public class VendorManagementSteps implements En {
 
   public VendorManagementSteps(HttpClient httpClient, JdbcTemplate jdbcTemplate) {
     this.httpClient = httpClient;
+    this.jdbcTemplate = jdbcTemplate;
 
     Given(
         "I assume that the vendors with the following data are inside the database",
@@ -85,13 +88,13 @@ public class VendorManagementSteps implements En {
                         vendorId,
                         id,
                         row.get("name"),
-                        row.get("phone"),
+                        "237;" + row.get("phone").substring("+237".length()),
                         Double.parseDouble(row.get("longitude")),
                         Double.parseDouble(row.get("latitude")),
                         row.get("addressText"),
                         Boolean.parseBoolean(row.get("isStation")),
                         row.get("deliveryFeeType"),
-                        Integer.parseInt(row.get("deliveryFeeAmount")),
+                        "XAF;" + Integer.parseInt(row.get("deliveryFeeAmount")),
                         Boolean.parseBoolean(row.get("isActive")));
                   });
         });
@@ -211,6 +214,24 @@ public class VendorManagementSteps implements En {
             assertThat(this.vendorDTO.getIsActive()).isEqualTo(Boolean.parseBoolean(isActive)));
 
     Then(
+        "the vendor detail response contains name {string}",
+        (String name) -> assertThat(this.vendorDTO.getName()).isEqualTo(name));
+
+    Then(
+        "the vendor detail response contains email {string}",
+        (String email) -> assertThat(this.vendorDTO.getEmail()).isEqualTo(email));
+
+    Then(
+        "the vendor detail response contains no email",
+        () -> assertThat(this.vendorDTO.getEmail()).isNull());
+
+    Then(
+        "the vendor user email is {string}",
+        (String email) -> assertThat(storedEmail()).isEqualTo(email));
+
+    Then("the vendor user has no email", () -> assertThat(storedEmail()).isNull());
+
+    Then(
         "the session has active session",
         () -> {
           assertThat(this.vendorDTO.getHasActiveSession()).isTrue();
@@ -254,7 +275,7 @@ public class VendorManagementSteps implements En {
     When(
         "I try create a vendor with invalid data",
         () -> {
-          var request = Map.of("name", "", "phone", "");
+          var request = Map.of("name", "", "phone", phone(""));
           var response =
               given()
                   .contentType(ContentType.JSON)
@@ -269,7 +290,14 @@ public class VendorManagementSteps implements En {
         (String phone) -> {
           var request =
               Map.of(
-                  "name", "Duplicate Vendor", "phone", phone, "latitude", 4.05, "longitude", 9.7);
+                  "name",
+                  "Duplicate Vendor",
+                  "phone",
+                  phone(phone),
+                  "latitude",
+                  4.05,
+                  "longitude",
+                  9.7);
           var response =
               given()
                   .contentType(ContentType.JSON)
@@ -456,6 +484,19 @@ public class VendorManagementSteps implements En {
         });
 
     When(
+        "I try to update that vendor with the following data",
+        (DataTable dataTable) -> {
+          var response =
+              given()
+                  .contentType(ContentType.JSON)
+                  .header("Authorization", httpClient.authorizationHeader())
+                  .pathParam("vendorId", this.vendorOnboardingResponseDTO.getVendorId())
+                  .body(toUpdateRequest(dataTable.asMaps().getFirst()))
+                  .put(VENDORS_PATH + "/{vendorId}");
+          httpClient.recordResponse(response.statusCode(), response.asString());
+        });
+
+    When(
         "I set that vendor's active status to {string}",
         (String active) -> {
           var vendorUpdateDTO = new VendorStatusUpdateDTO(Boolean.parseBoolean(active));
@@ -503,9 +544,14 @@ public class VendorManagementSteps implements En {
           var actual =
               jdbcTemplate.queryForMap(
                   """
-                  SELECT c_name, c_phone, ST_Y(c_location::geometry) AS latitude,
+                  SELECT c_name, '+' || replace(c_phone, ';', '') AS c_phone,
+                         ST_Y(c_location::geometry) AS latitude,
                          ST_X(c_location::geometry) AS longitude, c_address_text,
-                         c_is_station, c_delivery_fee_type, c_delivery_fee_amount, c_is_active
+                         c_is_station, c_delivery_fee_type,
+                         split_part(c_delivery_fee_amount, ';', 2)::numeric
+                           AS c_delivery_fee_amount,
+                         split_part(c_delivery_fee_amount, ';', 1) AS c_delivery_fee_currency,
+                         c_is_active
                   FROM t_vendors WHERE c_id = ?
                   """,
                   this.vendorOnboardingResponseDTO.getVendorId());
@@ -520,9 +566,9 @@ public class VendorManagementSteps implements En {
           assertThat(actual)
               .containsEntry("c_is_station", Boolean.parseBoolean(expected.get("isStation")));
           assertThat(actual).containsEntry("c_delivery_fee_type", expected.get("deliveryFeeType"));
-          assertThat(actual)
-              .containsEntry(
-                  "c_delivery_fee_amount", Integer.parseInt(expected.get("deliveryFeeAmount")));
+          assertThat((BigDecimal) actual.get("c_delivery_fee_amount"))
+              .isEqualByComparingTo(expected.get("deliveryFeeAmount"));
+          assertThat(actual).containsEntry("c_delivery_fee_currency", "XAF");
           assertThat(actual)
               .containsEntry("c_is_active", Boolean.parseBoolean(expected.get("isActive")));
         });
@@ -556,6 +602,14 @@ public class VendorManagementSteps implements En {
               given().header("Authorization", "Bearer " + sessionToken).get("/admin/vendors");
           httpClient.recordResponse(response.statusCode(), response.asString());
         });
+  }
+
+  private String storedEmail() {
+    return jdbcTemplate.queryForObject(
+        "SELECT c_email FROM t_users WHERE c_id ="
+            + " (SELECT c_user_id FROM t_vendors WHERE c_id = ?)",
+        String.class,
+        this.vendorOnboardingResponseDTO.getVendorId());
   }
 
   private String currentSessionToken() {
@@ -601,7 +655,7 @@ public class VendorManagementSteps implements En {
       request.put("email", blankToNull(values.get("email")));
     }
     request.put("name", values.get("name"));
-    request.put("phone", values.get("phone"));
+    request.put("phone", phone(values.get("phone")));
     request.put("latitude", parseDouble(values.get("latitude")));
     request.put("longitude", parseDouble(values.get("longitude")));
     request.put("isStation", parseBoolean(values.get("isStation")));
@@ -609,12 +663,27 @@ public class VendorManagementSteps implements En {
       request.put("deliveryFeeType", blankToNull(values.get("deliveryFeeType")));
     }
     if (values.containsKey("deliveryFeeAmount")) {
-      request.put("deliveryFeeAmount", parseInteger(values.get("deliveryFeeAmount")));
+      request.put("deliveryFeeAmount", money(parseInteger(values.get("deliveryFeeAmount"))));
     }
     if (values.containsKey("isActive")) {
       request.put("isActive", parseBoolean(values.get("isActive")));
     }
     return request;
+  }
+
+  private static Map<String, Object> phone(String value) {
+    if (value == null || value.isBlank()) {
+      return Map.of("countryCode", "", "number", "");
+    }
+    var digits = value.startsWith("+") ? value.substring(1) : value;
+    if (digits.length() <= 3) {
+      return Map.of("countryCode", digits, "number", "");
+    }
+    return Map.of("countryCode", digits.substring(0, 3), "number", digits.substring(3));
+  }
+
+  private static Map<String, Object> money(Integer amountFcfa) {
+    return amountFcfa == null ? null : Map.of("value", amountFcfa, "currency", "XAF");
   }
 
   private static Double parseDouble(String value) {

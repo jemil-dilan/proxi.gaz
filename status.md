@@ -85,6 +85,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 | PXG-062 | Documentation reconciliation & ADRs | Done on `working/PXG-062`; 25 ADRs, gates G1/G2, Cadrage v1.4 baseline, deployment docs aligned with Jib. Awaiting PR |
 
 ## Architecture Updates
+- Naming (PXG-016 review): in code a vendor's offer is `VendorOffer` (package `domain.vendoroffer`; its brand, size, prices and availability are `OfferTerms`). The spec's "VendorBrand" survives only in stored or public names: table `t_vendor_brands`, the contract (`/admin/vendors/{id}/brands`, `VendorBrandDTO`, `brandLinkId`), error titles and audit values `VENDOR_BRAND_*`.
 
 - **Demo slice preserved**: Added documentation to `docs/ProxiGaz_Implementation_Guideline.md` clarifying that the Demo vertical slice is intentionally preserved as an architecture reference for AI agents and developers.
 

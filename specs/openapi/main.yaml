@@ -104,7 +104,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateVendorDTO"
+              $ref: "#/components/schemas/VendorWriteDTO"
       responses:
         "201":
           description: "Vendor created"
@@ -169,7 +169,7 @@ paths:
       tags:
         - "Vendor"
       summary: "Replace vendor details"
-      description: "Replaces the vendor profile (full replacement). Activation changes only through `PUT /admin/vendors/{vendorId}/status`."
+      description: "Replaces the vendor profile (full replacement), including the owning user's contact email; omitting `email` clears it. Activation changes only through `PUT /admin/vendors/{vendorId}/status`."
       operationId: "updateVendor"
       security:
         - adminAuth: []
@@ -185,7 +185,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/VendorUpdateDTO"
+              $ref: "#/components/schemas/VendorWriteDTO"
       responses:
         "204":
           description: "Vendor updated"
@@ -197,6 +197,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalServerError"
   /admin/vendors/{vendorId}/status:
@@ -487,14 +489,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/VendorBrandWriteDTO"
+              $ref: "#/components/schemas/CreateVendorBrandDTO"
       responses:
         "201":
           description: "Brand offer created"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/VendorBrandDTO"
+                $ref: "#/components/schemas/CreationResponseDTO"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -536,14 +538,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/VendorBrandWriteDTO"
+              $ref: "#/components/schemas/CreateVendorBrandDTO"
       responses:
-        "200":
-          description: "Brand offer updated"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/VendorBrandDTO"
+        "204":
+          description: "Successful Operation"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -935,8 +933,9 @@ components:
           type: "string"
         description:
           type: "string"
-    CreateVendorDTO:
+    VendorWriteDTO:
       type: "object"
+      description: "Vendor profile accepted by onboarding (POST) and full replacement (PUT)."
       required:
         - "name"
         - "phone"
@@ -949,16 +948,13 @@ components:
           type: "string"
           format: "email"
           maxLength: 254
+          description: "Admin contact email, stored on the vendor's owning user. Optional; on PUT, omitting it clears the stored email."
         name:
           type: "string"
           minLength: 1
           maxLength: 255
         phone:
-          type: "string"
-          pattern: "^\\+237[26]\\d{8}$"
-          minLength: 1
-          maxLength: 32
-          description: "E.164 formatted Cameroon phone number"
+          $ref: "#/components/schemas/PhoneNumberDTO"
         latitude:
           type: "number"
           format: "double"
@@ -984,59 +980,7 @@ components:
             - "FIXED"
           description: "Delivery fee type: NONE or FIXED"
         deliveryFeeAmount:
-          type: "integer"
-          format: "int32"
-          minimum: 0
-          description: "Required when deliveryFeeType is FIXED"
-    VendorUpdateDTO:
-      type: "object"
-      required:
-        - "name"
-        - "phone"
-        - "latitude"
-        - "longitude"
-        - "isStation"
-        - "addressText"
-      properties:
-        name:
-          type: "string"
-          minLength: 1
-          maxLength: 255
-        phone:
-          type: "string"
-          pattern: "^\\+237[26]\\d{8}$"
-          minLength: 1
-          maxLength: 32
-          description: "E.164 formatted Cameroon phone number"
-        latitude:
-          type: "number"
-          format: "double"
-          minimum: 1.6
-          maximum: 13.1
-          description: "Latitude in Cameroon bounding box (1.6 to 13.1)"
-        longitude:
-          type: "number"
-          format: "double"
-          minimum: 8.4
-          maximum: 16.2
-          description: "Longitude in Cameroon bounding box (8.4 to 16.2)"
-        addressText:
-          type: "string"
-          minLength: 1
-          maxLength: 512
-        isStation:
-          type: "boolean"
-        deliveryFeeType:
-          type: "string"
-          enum:
-            - "NONE"
-            - "FIXED"
-          description: "Delivery fee type: NONE or FIXED"
-        deliveryFeeAmount:
-          type: "integer"
-          format: "int32"
-          minimum: 0
-          description: "Required when deliveryFeeType is FIXED"
+          $ref: "#/components/schemas/MoneyDTO"
     VendorOnboardingResponseDTO:
       type: "object"
       required:
@@ -1079,7 +1023,7 @@ components:
           nullable: true
           description: "Admin contact email"
         phone:
-          type: "string"
+          $ref: "#/components/schemas/PhoneNumberDTO"
         latitude:
           type: "number"
           format: "double"
@@ -1093,8 +1037,7 @@ components:
         deliveryFeeType:
           type: "string"
         deliveryFeeAmount:
-          type: "integer"
-          format: "int32"
+          $ref: "#/components/schemas/MoneyDTO"
         isActive:
           type: "boolean"
         createdAt:
@@ -1274,7 +1217,7 @@ components:
           minLength: 1
           maxLength: 64
           description: "Brand name; unique regardless of case and spacing"
-    VendorBrandWriteDTO:
+    CreateVendorBrandDTO:
       type: "object"
       required:
         - "brandId"
@@ -1294,17 +1237,9 @@ components:
           maximum: 50
           description: "Bottle size in kg, at most two decimals (e.g. 6, 12.5)"
         priceWithExchange:
-          type: "integer"
-          format: "int32"
-          minimum: 1
-          maximum: 1000000
-          description: "Price in FCFA when the client hands over an empty bottle"
+          $ref: "#/components/schemas/MoneyDTO"
         priceWithoutExchange:
-          type: "integer"
-          format: "int32"
-          minimum: 1
-          maximum: 1000000
-          description: "Price in FCFA without an empty bottle (bottle included)"
+          $ref: "#/components/schemas/MoneyDTO"
         isAvailable:
           type: "boolean"
         availableUntil:
@@ -1312,6 +1247,46 @@ components:
           format: "date-time"
           nullable: true
           description: "UTC instant until which the offer is sellable. Required and in the future when `isAvailable` is true; ignored otherwise."
+    MoneyDTO:
+      type: "object"
+      description: "An amount of money in a supported ISO 4217 currency. The client sends the currency (for example the currency of the vendor's country); the server rejects unsupported codes and amounts with more decimals than the currency allows."
+      required:
+        - "value"
+        - "currency"
+      properties:
+        value:
+          type: "number"
+          minimum: 0
+          description: "Amount in the given currency. XAF and XOF accept whole numbers only; the other supported currencies accept up to two decimals."
+          example: 6500
+        currency:
+          type: "string"
+          enum:
+            - "XAF"
+            - "XOF"
+            - "NGN"
+            - "EUR"
+            - "USD"
+          description: "ISO 4217 currency code chosen by the client."
+          example: "XAF"
+
+    PhoneNumberDTO:
+      type: "object"
+      description: "A phone number split into its international dialling code and national number."
+      required:
+        - "countryCode"
+        - "number"
+      properties:
+        countryCode:
+          type: "string"
+          pattern: "^237$"
+          description: "International dialling code; only 237 (Cameroon) is supported"
+          example: "237"
+        number:
+          type: "string"
+          pattern: "^[26]\\d{8}$"
+          description: "Nine-digit Cameroon mobile number without the country code"
+          example: "653492410"
     VendorBrandDTO:
       type: "object"
       required:
@@ -1341,11 +1316,9 @@ components:
         sizeKg:
           type: "number"
         priceWithExchange:
-          type: "integer"
-          format: "int32"
+          $ref: "#/components/schemas/MoneyDTO"
         priceWithoutExchange:
-          type: "integer"
-          format: "int32"
+          $ref: "#/components/schemas/MoneyDTO"
         isAvailable:
           type: "boolean"
         availableUntil:

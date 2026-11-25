@@ -4,6 +4,8 @@
  */
 package cm.jemil.proxi.gaz.interfaces.rest;
 
+import static java.time.ZoneOffset.UTC;
+
 import cm.jemil.proxi.gaz.application.usecase.CreateDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateVendorUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
@@ -15,37 +17,48 @@ import cm.jemil.proxi.gaz.application.views.AuditLogView;
 import cm.jemil.proxi.gaz.application.views.DemoView;
 import cm.jemil.proxi.gaz.application.views.DemoView.DemoView1;
 import cm.jemil.proxi.gaz.application.views.DemoView.DemoView2;
+import cm.jemil.proxi.gaz.application.views.VendorOfferView.VendorOfferView1;
 import cm.jemil.proxi.gaz.application.views.VendorView;
+import cm.jemil.proxi.gaz.domain.InvalidDomainValueException;
 import cm.jemil.proxi.gaz.domain.brand.Brand;
+import cm.jemil.proxi.gaz.domain.brand.BrandId;
+import cm.jemil.proxi.gaz.domain.shared.Currency;
 import cm.jemil.proxi.gaz.domain.shared.Email;
 import cm.jemil.proxi.gaz.domain.shared.Money;
 import cm.jemil.proxi.gaz.domain.shared.PageData;
+import cm.jemil.proxi.gaz.domain.shared.PhoneNumber;
 import cm.jemil.proxi.gaz.domain.shared.UserId;
 import cm.jemil.proxi.gaz.domain.vendor.DeliveryFeeType;
 import cm.jemil.proxi.gaz.domain.vendor.VendorId;
-import cm.jemil.proxi.gaz.domain.vendorbrand.VendorBrandDetails;
+import cm.jemil.proxi.gaz.domain.vendoroffer.BottleSize;
+import cm.jemil.proxi.gaz.domain.vendoroffer.OfferTerms;
+import cm.jemil.proxi.gaz.domain.vendoroffer.Price;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.AdminLoginDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.AdminProfileDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.AuditLogEntryDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.AuditLogPaginationDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.BrandDTO;
-import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.CreateVendorDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.CreateVendorBrandDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.CreationResponseDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.DemoCreateDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.DemoDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.DemoUpdateDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.LoginResponseDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.MoneyDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.PhoneNumberDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOnboardingResponseDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorPaginationDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorSessionIdentityDTO;
-import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorUpdateDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorWriteDTO;
+import cm.jemil.proxi.gaz.infrastructure.persistence.JpaPhoneNumber;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import javax.money.MonetaryAmount;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
@@ -62,7 +75,7 @@ interface RestMapper {
   @BeanMapping(ignoreByDefault = true)
   @Mapping(target = "email", source = "email")
   @Mapping(target = "name.value", source = "name")
-  @Mapping(target = "phone.value", source = "phone")
+  @Mapping(target = "phone", source = "phone")
   @Mapping(target = "location.latitude", source = "latitude")
   @Mapping(target = "location.longitude", source = "longitude")
   @Mapping(target = "addressText.value", source = "addressText")
@@ -70,19 +83,20 @@ interface RestMapper {
   @Mapping(target = "deliveryFeeType", source = "deliveryFeeType")
   @Mapping(target = "deliveryFeeAmount", source = "deliveryFeeAmount")
   @Mapping(target = "isActive", constant = "true")
-  CreateVendorUseCase.Command toCommand(CreateVendorDTO createVendorDTO);
+  CreateVendorUseCase.Command toCommand(VendorWriteDTO vendorWriteDTO);
 
   @BeanMapping(ignoreByDefault = true)
   @Mapping(target = "vendorId.value", source = "vendorId")
-  @Mapping(target = "name.value", source = "createVendorDTO.name")
-  @Mapping(target = "phone.value", source = "createVendorDTO.phone")
-  @Mapping(target = "geoPoint.latitude", source = "createVendorDTO.latitude")
-  @Mapping(target = "geoPoint.longitude", source = "createVendorDTO.longitude")
-  @Mapping(target = "addressText.value", source = "createVendorDTO.addressText")
-  @Mapping(target = "isStation", source = "createVendorDTO.isStation")
-  @Mapping(target = "deliveryFeeType", source = "createVendorDTO.deliveryFeeType")
-  @Mapping(target = "deliveryFeeAmount", source = "createVendorDTO.deliveryFeeAmount")
-  UpdateVendorUseCase.Command toCommand(UUID vendorId, VendorUpdateDTO createVendorDTO);
+  @Mapping(target = "email", source = "dto.email")
+  @Mapping(target = "name.value", source = "dto.name")
+  @Mapping(target = "phone", source = "dto.phone")
+  @Mapping(target = "geoPoint.latitude", source = "dto.latitude")
+  @Mapping(target = "geoPoint.longitude", source = "dto.longitude")
+  @Mapping(target = "addressText.value", source = "dto.addressText")
+  @Mapping(target = "isStation", source = "dto.isStation")
+  @Mapping(target = "deliveryFeeType", source = "dto.deliveryFeeType")
+  @Mapping(target = "deliveryFeeAmount", source = "dto.deliveryFeeAmount")
+  UpdateVendorUseCase.Command toCommand(UUID vendorId, VendorWriteDTO dto);
 
   @BeanMapping(ignoreByDefault = true)
   @Mapping(target = "vendorId", source = "vendorId.value")
@@ -157,8 +171,103 @@ interface RestMapper {
     return deliveryFeeType == null ? null : DeliveryFeeType.from(deliveryFeeType);
   }
 
-  default Money toDeliveryFeeAmount(BigDecimal deliveryFeeAmount) {
-    return deliveryFeeAmount == null ? null : Money.fcfa(deliveryFeeAmount.intValue());
+  default Money toMoney(MoneyDTO money) {
+    if (money == null) {
+      return null;
+    }
+    return Money.of(amount(money), currency(money));
+  }
+
+  default Price toPrice(MoneyDTO money) {
+    if (money == null) {
+      return null;
+    }
+    return Price.of(amount(money), currency(money));
+  }
+
+  default MoneyDTO toMoneyDTO(Money money) {
+    return money == null
+        ? null
+        : new MoneyDTO(money.amount(), MoneyDTO.CurrencyEnum.fromValue(money.currency().name()));
+  }
+
+  default MoneyDTO toMoneyDTO(Price price) {
+    return price == null ? null : toMoneyDTO(price.money());
+  }
+
+  /**
+   * A stored amount goes back through domain {@link Money}, so it is limited to the supported
+   * currencies and carries their scale: XAF 3100 leaves the API as {@code 3100}.
+   */
+  default MoneyDTO toMoneyDTO(MonetaryAmount amount) {
+    return amount == null ? null : toMoneyDTO(toDomainMoney(amount));
+  }
+
+  private static Money toDomainMoney(MonetaryAmount amount) {
+    return Money.of(
+        amount.getNumber().numberValueExact(BigDecimal.class),
+        Currency.from(amount.getCurrency().getCurrencyCode()));
+  }
+
+  /** Same idea for sizes: {@code 6.00} in the column is {@code 6} in the contract. */
+  @Named("toSizeKg")
+  default BigDecimal toSizeKg(BigDecimal sizeKg) {
+    return sizeKg == null ? null : BottleSize.of(sizeKg).kg();
+  }
+
+  default List<String> warnings(VendorOfferView1 details) {
+    return OfferTerms.warningsFor(
+            new Price(toDomainMoney(details.getPriceWithExchange())),
+            new Price(toDomainMoney(details.getPriceWithoutExchange())))
+        .stream()
+        .map(Enum::name)
+        .toList();
+  }
+
+  private static BigDecimal amount(MoneyDTO money) {
+    if (money.getValue() == null) {
+      throw new InvalidDomainValueException("money value is required");
+    }
+    return money.getValue();
+  }
+
+  private static Currency currency(MoneyDTO money) {
+    if (money.getCurrency() == null) {
+      throw new InvalidDomainValueException("money currency is required");
+    }
+    return Currency.from(money.getCurrency().getValue());
+  }
+
+  default PhoneNumber toPhoneNumber(PhoneNumberDTO phone) {
+    if (phone == null) {
+      return null;
+    }
+    if (phone.getCountryCode() == null || phone.getNumber() == null) {
+      throw new InvalidDomainValueException("phone countryCode and number are required");
+    }
+    return PhoneNumber.of(phone.getCountryCode(), phone.getNumber());
+  }
+
+  /** A stored phone goes back through the domain, which re-checks the supported country codes. */
+  default PhoneNumberDTO toPhoneNumberDTO(JpaPhoneNumber phone) {
+    return phone == null
+        ? null
+        : toPhoneNumberDTO(PhoneNumber.of(phone.countryCode(), phone.number()));
+  }
+
+  default PhoneNumberDTO toPhoneNumberDTO(PhoneNumber phone) {
+    return phone == null ? null : new PhoneNumberDTO(phone.countryCode(), phone.nationalNumber());
+  }
+
+  default OfferTerms toOffer(CreateVendorBrandDTO request) {
+    var until = request.getAvailableUntil();
+    return new OfferTerms(
+        BrandId.from(request.getBrandId()),
+        BottleSize.of(request.getSizeKg()),
+        toPrice(request.getPriceWithExchange()),
+        toPrice(request.getPriceWithoutExchange()),
+        request.getIsAvailable(),
+        until == null ? null : until.toInstant(UTC));
   }
 
   default UUID map(VendorId vendorId) {
@@ -171,7 +280,7 @@ interface RestMapper {
 
   @Named("mapInstantToLocalDateTime")
   default LocalDateTime mapInstantToLocalDateTime(Instant instant) {
-    return instant == null ? null : LocalDateTime.ofInstant(instant, java.time.ZoneOffset.UTC);
+    return instant == null ? null : LocalDateTime.ofInstant(instant, UTC);
   }
 
   @BeanMapping(ignoreByDefault = true)
@@ -196,25 +305,33 @@ interface RestMapper {
         mapInstantToLocalDateTime(brand.createdAt().value()));
   }
 
-  default VendorBrandDTO fromVendorBrand(VendorBrandDetails details) {
-    var vendorBrand = details.vendorBrand();
-    var offer = vendorBrand.offer();
-    var dto =
-        new VendorBrandDTO(
-            vendorBrand.id().value(),
-            vendorBrand.vendorId().value(),
-            offer.brandId().value(),
-            details.brandName().value(),
-            offer.size().kg(),
-            offer.priceWithExchange().amountFcfa(),
-            offer.priceWithoutExchange().amountFcfa(),
-            offer.available(),
-            mapInstantToLocalDateTime(vendorBrand.createdAt().value()),
-            mapInstantToLocalDateTime(vendorBrand.updatedAt()),
-            offer.warnings().stream().map(Enum::name).toList());
-    dto.setAvailableUntil(mapInstantToLocalDateTime(offer.availableUntil()));
-    return dto;
-  }
+  @BeanMapping(ignoreByDefault = true)
+  @Mapping(target = "id", source = "id")
+  @Mapping(target = "vendorId", source = "vendorId")
+  @Mapping(target = "brandId", source = "brandId")
+  @Mapping(target = "brandName", source = "brandName")
+  @Mapping(target = "sizeKg", expression = "java(toSizeKg(details.getSize()))")
+  @Mapping(target = "isAvailable", source = "available")
+  @Mapping(
+      target = "availableUntil",
+      source = "availableUntil",
+      qualifiedByName = "mapInstantToLocalDateTime")
+  @Mapping(
+      target = "priceWithExchange",
+      expression = "java(toMoneyDTO(details.getPriceWithExchange()))")
+  @Mapping(
+      target = "priceWithoutExchange",
+      expression = "java(toMoneyDTO(details.getPriceWithoutExchange()))")
+  @Mapping(target = "warnings", expression = "java(warnings(details))")
+  @Mapping(
+      target = "createdAt",
+      source = "createdAt",
+      qualifiedByName = "mapInstantToLocalDateTime")
+  @Mapping(
+      target = "updatedAt",
+      source = "updatedAt",
+      qualifiedByName = "mapInstantToLocalDateTime")
+  VendorBrandDTO fromDomain(VendorOfferView1 details);
 
   default AuditLogPaginationDTO fromAuditLog(PageData<AuditLogView> page) {
     var content =

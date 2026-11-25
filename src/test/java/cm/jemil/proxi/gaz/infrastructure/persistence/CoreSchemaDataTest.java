@@ -83,12 +83,12 @@ class CoreSchemaDataTest {
           'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
           'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
           'Schema Smoke Vendor',
-          '+237600000001',
+          '237;600000001',
           ST_SetSRID(ST_MakePoint(11.5021, 3.8480), 4326)::geography,
           'Pilot neighborhood',
           false,
           'flat',
-          500,
+          'XAF;500',
           true,
           0
         )

@@ -5,14 +5,17 @@
 package cm.jemil.proxi.gaz.infrastructure.persistence;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import javax.money.MonetaryAmount;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.FieldNameConstants;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.locationtech.jts.geom.Point;
@@ -22,6 +25,7 @@ import org.locationtech.jts.geom.Point;
 @Setter
 @NoArgsConstructor
 @Entity
+@FieldNameConstants
 @Table(name = "t_vendors")
 class VendorJpa {
 
@@ -35,8 +39,9 @@ class VendorJpa {
   @Column(name = "c_name", nullable = false)
   private String name;
 
+  @Convert(converter = PhoneNumberConverter.class)
   @Column(name = "c_phone", nullable = false)
-  private String phone;
+  private JpaPhoneNumber phone;
 
   @JdbcTypeCode(SqlTypes.GEOGRAPHY)
   @Column(name = "c_location", nullable = false, columnDefinition = "geography(Point,4326)")
@@ -51,8 +56,9 @@ class VendorJpa {
   @Column(name = "c_delivery_fee_type")
   private String deliveryFeeType;
 
+  @Convert(converter = MoneyConverter.class)
   @Column(name = "c_delivery_fee_amount")
-  private Integer deliveryFeeAmount;
+  private MonetaryAmount deliveryFeeAmount;
 
   @Column(name = "c_is_active", nullable = false)
   private boolean active;

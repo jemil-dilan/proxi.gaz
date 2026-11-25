@@ -65,19 +65,51 @@ reference_brand_id: jsonpath "$[?(@.name == 'Scenario Reference Brand')].id"
 jsonpath "$[*].name" contains "Scenario Reference Brand"
 
 
+# 2c. Brand endpoints reject anonymous calls with a traceable problem
+GET {{base_url}}/admin/brands
+HTTP 401
+[Asserts]
+header "Content-Type" contains "application/problem+json"
+header "X-Correlation-Id" exists
+jsonpath "$.correlationId" isString
+
+POST {{base_url}}/admin/brands
+Content-Type: application/json
+{ "name": "Any Brand" }
+HTTP 401
+[Asserts]
+header "Content-Type" contains "application/problem+json"
+header "X-Correlation-Id" exists
+jsonpath "$.correlationId" isString
+
+GET {{base_url}}/admin/vendors/00000000-0000-0000-0000-000000000000/brands
+HTTP 401
+[Asserts]
+header "Content-Type" contains "application/problem+json"
+header "X-Correlation-Id" exists
+jsonpath "$.correlationId" isString
+
+
 # 3. Create a vendor; the one-time session token is never cached
 POST {{base_url}}/admin/vendors
 Authorization: Bearer {{admin_token}}
 Content-Type: application/json
 {
+  "email": "vendor-{{run_id}}@example.test",
   "name": "{{vendor_name}}",
-  "phone": "+237{{vendor_local_number}}",
+  "phone": {
+    "countryCode": "237",
+    "number": "{{vendor_local_number}}"
+  },
   "latitude": 4.0511,
   "longitude": 9.7679,
   "addressText": "Scenario {{run_id}}, Akwa, Douala",
   "isStation": false,
   "deliveryFeeType": "FIXED",
-  "deliveryFeeAmount": 500
+  "deliveryFeeAmount": {
+    "value": 500,
+    "currency": "XAF"
+  }
 }
 HTTP 201
 [Captures]
@@ -94,6 +126,11 @@ Authorization: Bearer {{admin_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.name" == "{{vendor_name}}"
+jsonpath "$.email" == "vendor-{{run_id}}@example.test"
+jsonpath "$.phone.countryCode" == "237"
+jsonpath "$.phone.number" == "{{vendor_local_number}}"
+jsonpath "$.deliveryFeeAmount.value" == 500
+jsonpath "$.deliveryFeeAmount.currency" == "XAF"
 jsonpath "$.isActive" == true
 jsonpath "$.hasActiveSession" == true
 
@@ -124,16 +161,66 @@ PUT {{base_url}}/admin/vendors/{{vendor_id}}
 Authorization: Bearer {{admin_token}}
 Content-Type: application/json
 {
+  "email": "vendor-hub-{{run_id}}@example.test",
   "name": "{{vendor_name}} Hub",
-  "phone": "+237{{vendor_local_number}}",
+  "phone": {
+    "countryCode": "237",
+    "number": "{{vendor_local_number}}"
+  },
   "latitude": 4.0511,
   "longitude": 9.7679,
   "addressText": "Scenario {{run_id}}, Akwa, Douala",
   "isStation": true,
   "deliveryFeeType": "FIXED",
-  "deliveryFeeAmount": 750
+  "deliveryFeeAmount": {
+    "value": 750,
+    "currency": "XAF"
+  }
 }
 HTTP 204
+
+GET {{base_url}}/admin/vendors/{{vendor_id}}
+Authorization: Bearer {{admin_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.email" == "vendor-hub-{{run_id}}@example.test"
+jsonpath "$.name" == "{{vendor_name}} Hub"
+jsonpath "$.deliveryFeeAmount.value" == 750
+
+
+# 7b. The email is the owning user's identity: another account's email is refused, and the
+#     rejected replacement leaves the vendor untouched.
+PUT {{base_url}}/admin/vendors/{{vendor_id}}
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+{
+  "email": "{{admin_email}}",
+  "name": "{{vendor_name}} Hijacked",
+  "phone": {
+    "countryCode": "237",
+    "number": "{{vendor_local_number}}"
+  },
+  "latitude": 4.0511,
+  "longitude": 9.7679,
+  "addressText": "Scenario {{run_id}}, Akwa, Douala",
+  "isStation": true,
+  "deliveryFeeType": "FIXED",
+  "deliveryFeeAmount": {
+    "value": 750,
+    "currency": "XAF"
+  }
+}
+HTTP 409
+[Asserts]
+header "Content-Type" contains "application/problem+json"
+jsonpath "$.code" == "PROXIGAZ-409-005"
+
+GET {{base_url}}/admin/vendors/{{vendor_id}}
+Authorization: Bearer {{admin_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.name" == "{{vendor_name}} Hub"
+jsonpath "$.email" == "vendor-hub-{{run_id}}@example.test"
 
 
 # 8. A deactivated vendor is refused, then works again once reactivated
@@ -171,19 +258,33 @@ Content-Type: application/json
 {
   "brandId": "{{reference_brand_id}}",
   "sizeKg": 12.5,
-  "priceWithExchange": 6500,
-  "priceWithoutExchange": 25000,
+  "priceWithExchange": {
+    "value": 6500,
+    "currency": "XAF"
+  },
+  "priceWithoutExchange": {
+    "value": 25000,
+    "currency": "XAF"
+  },
   "isAvailable": false
 }
 HTTP 201
 [Captures]
-vendor_brand_id: jsonpath "$.id"
+vendor_brand_id: jsonpath "$.newId"
+
+GET {{base_url}}/admin/vendors/{{vendor_id}}/brands
+Authorization: Bearer {{admin_token}}
+HTTP 200
 [Asserts]
-jsonpath "$.vendorId" == "{{vendor_id}}"
-jsonpath "$.brandName" == "Scenario Reference Brand"
-jsonpath "$.sizeKg" == 12.5
-jsonpath "$.isAvailable" == false
-jsonpath "$.warnings" count == 0
+jsonpath "$" count == 1
+jsonpath "$[0].id" == "{{vendor_brand_id}}"
+jsonpath "$[0].vendorId" == "{{vendor_id}}"
+jsonpath "$[0].brandName" == "Scenario Reference Brand"
+jsonpath "$[0].sizeKg" == 12.5
+jsonpath "$[0].isAvailable" == false
+jsonpath "$[0].priceWithExchange.value" == 6500
+jsonpath "$[0].priceWithExchange.currency" == "XAF"
+jsonpath "$[0].warnings" count == 0
 
 POST {{base_url}}/admin/vendors/{{vendor_id}}/brands
 Authorization: Bearer {{admin_token}}
@@ -191,8 +292,14 @@ Content-Type: application/json
 {
   "brandId": "{{reference_brand_id}}",
   "sizeKg": 12.50,
-  "priceWithExchange": 7000,
-  "priceWithoutExchange": 26000,
+  "priceWithExchange": {
+    "value": 7000,
+    "currency": "XAF"
+  },
+  "priceWithoutExchange": {
+    "value": 26000,
+    "currency": "XAF"
+  },
   "isAvailable": false
 }
 HTTP 409
@@ -205,14 +312,17 @@ Content-Type: application/json
 {
   "brandId": "{{reference_brand_id}}",
   "sizeKg": 12.5,
-  "priceWithExchange": 7000,
-  "priceWithoutExchange": 25000,
+  "priceWithExchange": {
+    "value": 7000,
+    "currency": "XAF"
+  },
+  "priceWithoutExchange": {
+    "value": 25000,
+    "currency": "XAF"
+  },
   "isAvailable": false
 }
-HTTP 200
-[Asserts]
-jsonpath "$.id" == "{{vendor_brand_id}}"
-jsonpath "$.priceWithExchange" == 7000
+HTTP 204
 
 GET {{base_url}}/admin/vendors/{{vendor_id}}/brands
 Authorization: Bearer {{admin_token}}
@@ -220,6 +330,7 @@ HTTP 200
 [Asserts]
 jsonpath "$" count == 1
 jsonpath "$[0].id" == "{{vendor_brand_id}}"
+jsonpath "$[0].priceWithExchange.value" == 7000
 
 DELETE {{base_url}}/admin/vendors/{{vendor_id}}/brands/{{vendor_brand_id}}
 Authorization: Bearer {{admin_token}}
@@ -282,11 +393,13 @@ jsonpath "$.content[2].action" == "VENDOR_DEACTIVATED"
 jsonpath "$.content[3].action" == "VENDOR_UPDATED"
 jsonpath "$.content[4].action" == "VENDOR_CREATED"
 jsonpath "$.content[3].metadata.changedFields" contains "name"
+jsonpath "$.content[3].metadata.changedFields" contains "email"
 jsonpath "$.content[3].metadata.changedFields" contains "isStation"
 jsonpath "$.content[3].metadata.changedFields" contains "deliveryFeeAmount"
 jsonpath "$.content[0].adminEmail" == "{{admin_email}}"
 body not contains "{{first_token}}"
 body not contains "{{second_token}}"
+body not contains "vendor-hub-{{run_id}}@example.test"
 
 
 # 11. Revocation ends the vendor session

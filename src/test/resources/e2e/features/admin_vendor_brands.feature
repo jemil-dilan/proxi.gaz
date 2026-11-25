@@ -90,3 +90,19 @@ Feature: Admin management of a vendor's brand offers
     Given I am not connected
     When I try to list the vendor's offers
     Then The last request failed with the http status 'UNAUTHORIZED'
+    When I try to add the offer 'PXG016 Tradex' '6' kg priced 3000 with exchange and 15000 without
+    Then The last request failed with the http status 'UNAUTHORIZED'
+
+  Scenario: Updating and removing an offer requires admin access
+    Given a vendor 'PXG016 Depot Edit' with phone '+237699016016'
+    When I add the offer 'PXG016 Tradex' '6' kg priced 3000 with exchange and 15000 without
+    And I am connected with the scopes 'demo:create'
+    When I try to change the last offer prices
+    Then The last request failed with the http status 'FORBIDDEN'
+    When I try to remove the last offer
+    Then The last request failed with the http status 'FORBIDDEN'
+    Given I am not connected
+    When I try to change the last offer prices
+    Then The last request failed with the http status 'UNAUTHORIZED'
+    When I try to remove the last offer
+    Then The last request failed with the http status 'UNAUTHORIZED'

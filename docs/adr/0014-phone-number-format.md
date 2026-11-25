@@ -18,4 +18,4 @@ Duplicate detection and rate limits work on one canonical value.
 
 ## Implementation state
 
-**Partly done** — the contract validates vendor phones on create and update (`CreateVendorDTO` / `VendorUpdateDTO`: `^\+237[26]\d{8}$`), so only E.164 input is accepted at the API boundary. Not done: the `PhoneNumber` domain value object still accepts any non-blank value of at most 32 characters, and local input formats are not normalised (*amended 2026-11-18, PXG-063*). Client phones: PXG-022.
+**Partly done** — the contract validates vendor phones on create and update (`VendorWriteDTO.phone`, a `PhoneNumberDTO` with `countryCode: "237"` and `number: "[26]\d{8}"`), and the `PhoneNumber` domain value object keeps the dialling code and national number apart, accepts only supported dialling codes (`237`) and composes the stored E.164 value (`+237` + number). Not done: the domain does not yet check the Cameroon mobile prefix (`[26]`) or the nine-digit length, which only the contract enforces, and local input formats are not normalised (*amended 2026-11-28*). Client phones: PXG-022.

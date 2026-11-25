@@ -5,12 +5,15 @@
 package cm.jemil.proxi.gaz.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import cm.jemil.proxi.gaz.domain.InvalidDomainValueException;
 import cm.jemil.proxi.gaz.domain.demo.Demo;
 import cm.jemil.proxi.gaz.domain.demo.DemoDescription;
 import cm.jemil.proxi.gaz.domain.demo.DemoId;
 import cm.jemil.proxi.gaz.domain.demo.DemoName;
 import cm.jemil.proxi.gaz.domain.demo.DemoReference;
+import cm.jemil.proxi.gaz.domain.shared.PhoneNumber;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -78,5 +81,17 @@ class JpaMapperTest {
     assertThat(restored.getName()).isEqualTo(demo.getName());
     assertThat(restored.getReference()).isEqualTo(demo.getReference());
     assertThat(restored.getDescription()).isEqualTo(demo.getDescription());
+  }
+
+  @Test
+  void phone_shouldTranslateBetweenThePersistedAndTheDomainForm() {
+    var phone = PhoneNumber.of("237", "699001001");
+
+    var persisted = jpaMapper.toJpaPhoneNumber(phone);
+
+    assertThat(persisted).isEqualTo(new JpaPhoneNumber("237", "699001001"));
+    assertThat(jpaMapper.toPhoneNumber(persisted)).isEqualTo(phone);
+    assertThatThrownBy(() -> jpaMapper.toPhoneNumber(new JpaPhoneNumber("33", "612345678")))
+        .isInstanceOf(InvalidDomainValueException.class);
   }
 }

@@ -33,11 +33,11 @@ import cm.jemil.proxi.gaz.domain.user.InvalidAdminTokenException;
 import cm.jemil.proxi.gaz.domain.vendor.DeliveryFeeType;
 import cm.jemil.proxi.gaz.domain.vendor.VendorId;
 import cm.jemil.proxi.gaz.domain.vendor.VendorName;
-import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.CreateVendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOnboardingResponseDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorPaginationDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorStatusUpdateDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorWriteDTO;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -119,7 +119,7 @@ class VendorControllerTest {
         new VendorOnboardingResponseDTO()
             .vendorId(result.vendorId().value())
             .sessionToken(result.sessionToken());
-    when(restMapper.toCommand(any(CreateVendorDTO.class)))
+    when(restMapper.toCommand(any(VendorWriteDTO.class)))
         .thenReturn(
             new CreateVendorUseCase.Command(
                 null,
@@ -136,7 +136,7 @@ class VendorControllerTest {
     when(createVendorUseCase.execute(eq(UserId.from(adminId)), any())).thenReturn(result);
     when(restMapper.fromDomain(result)).thenReturn(responseBody);
 
-    var response = controller.createVendor(new CreateVendorDTO());
+    var response = controller.createVendor(new VendorWriteDTO());
 
     assertThat(response.getStatusCode().value()).isEqualTo(201);
     assertThat(response.getBody().getSessionToken()).isEqualTo("one-time-token");
