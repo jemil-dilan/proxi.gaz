@@ -35,6 +35,7 @@ current as tasks land.
 | [0023](0023-append-only-admin-audit-log.md) | Append-only admin audit trail | PXG-061 | Accepted |
 | [0024](0024-contract-versioning-and-breaking-gate.md) | Contract versioning and breaking-change gate | PXG-060 | Accepted |
 | [0025](0025-logging-policy.md) | Logging policy | PXG-061 | Accepted |
+| [0026](0026-vendor-activity-log.md) | Vendor activity log | PXG-065 | Accepted |
 
 ## Template
 

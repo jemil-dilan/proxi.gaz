@@ -18,4 +18,4 @@ One toggle closes the whole shop.
 
 ## Implementation state
 
-**Not yet matching the schema:** `c_is_open_now` is on `t_vendor_brands` (`v-1-core-schema.xml`). PXG-065 moves it to `t_vendors` with a forward migration. PXG-016 (which linked offers to `t_brands`) left the column in place and unmapped by JPA, so it only holds its `false` default. The `Availability` value object (PXG-006) already implements the rule.
+**Done** — PXG-065 moved `c_is_open_now` from `t_vendor_brands` to `t_vendors` (`v-10-open-now-on-vendor.xml`, vendors start closed). The vendor sets it with `PUT /vendor/open-status`; admins read it in `VendorDTO` but cannot change it. Offer availability is switched by the vendor with `PUT /vendor/brands/{id}/availability` (end of the business day in Africa/Douala when no end is given). The combined rule is evaluated at query time by PXG-017; the `Availability` value object (PXG-006) already implements it.
