@@ -152,6 +152,11 @@ class VendorOfferRepositoryDataTest {
     var link = VendorOffer.create(vendor, offer(alpha, "12.5", 6500, 25000), now);
     insertInTransaction(link);
 
+    assertThat(vendorOfferRepository.findCurrent(vendor, link.id())).isEqualTo(link);
+    assertThat(vendorOfferRepository.findCurrentById(link.id())).isEqualTo(link);
+    var otherVendor = persistVendor();
+    assertThatThrownBy(() -> vendorOfferRepository.findCurrent(otherVendor, link.id()))
+        .isInstanceOf(VendorOfferNotFoundException.class);
     assertThat(vendorOfferRepository.existsOffer(vendor, alpha.id(), link.terms().size(), null))
         .isTrue();
     assertThat(
@@ -165,6 +170,8 @@ class VendorOfferRepositoryDataTest {
 
     removeInTransaction(stored, now.plusSeconds(1));
 
+    assertThatThrownBy(() -> vendorOfferRepository.findCurrentById(link.id()))
+        .isInstanceOf(VendorOfferNotFoundException.class);
     assertThat(vendorOfferRepository.existsOffer(vendor, alpha.id(), link.terms().size(), null))
         .isFalse();
     assertThat(

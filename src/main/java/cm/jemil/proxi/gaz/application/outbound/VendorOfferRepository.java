@@ -47,6 +47,14 @@ public interface VendorOfferRepository {
    */
   VendorOffer findCurrent(VendorId vendorId, VendorOfferId id);
 
+  /**
+   * A current offer by id alone, for public callers that only know the offer (quote, PXG-067).
+   *
+   * @throws cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferNotFoundException for an unknown or
+   *     removed offer
+   */
+  VendorOffer findCurrentById(VendorOfferId id);
+
   /** Persists a soft delete; the offer must already be {@link VendorOffer#remove removed}. */
   void remove(VendorOffer vendorOffer);
 

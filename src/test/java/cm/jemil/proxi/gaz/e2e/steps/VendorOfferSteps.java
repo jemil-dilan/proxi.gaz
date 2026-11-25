@@ -40,6 +40,9 @@ public class VendorOfferSteps implements En {
   private JsonPath lastOffer;
   private List<String> listedOffers = List.of();
 
+  private JsonPath lastQuote;
+  private List<Object> changeStamps;
+
   /** One-time session tokens of the vendors created in this scenario. */
   private final Map<UUID, String> vendorTokens = new HashMap<>();
 
@@ -65,6 +68,64 @@ public class VendorOfferSteps implements En {
         "a vendor {string} with phone {string} at {double}, {double}",
         (String name, String phone, Double latitude, Double longitude) ->
             createVendor(httpClient, name, phone, latitude, longitude));
+
+    Given(
+        "a vendor {string} with phone {string} charging {int} for delivery",
+        (String name, String phone, Integer fee) ->
+            createVendor(httpClient, name, phone, 4.0483, 9.7048, fee));
+
+    // --- Public quote (PXG-067): requests never carry credentials ---
+
+    When(
+        "I quote the last offer {word} an empty bottle for {word}",
+        (String withOrWithout, String mode) ->
+            lastQuote =
+                quote(httpClient, lastOffer.getString("id"), withOrWithout, mode, 200).jsonPath());
+
+    When(
+        "I try to quote the last offer",
+        () -> quote(httpClient, lastOffer.getString("id"), "with", "delivery", null));
+
+    When(
+        "I try to quote an unknown offer",
+        () -> quote(httpClient, UUID.randomUUID().toString(), "with", "delivery", null));
+
+    When(
+        "I quote an unknown offer {int} times",
+        (Integer times) -> {
+          for (var i = 0; i < times; i++) {
+            var response = quote(httpClient, UUID.randomUUID().toString(), "with", "pickup", null);
+            assertThat(response.statusCode()).isEqualTo(404);
+          }
+        });
+
+    When(
+        "I try to quote with the body {string}",
+        (String body) ->
+            record(
+                httpClient,
+                given().contentType(ContentType.JSON).body(body).post("/orders/quote")));
+
+    Then(
+        "the quote is {int} + {int} = {int} XAF",
+        (Integer unitPrice, Integer fee, Integer total) -> {
+          assertThat(lastQuote.getInt("unitPrice.value")).isEqualTo(unitPrice);
+          assertThat(lastQuote.getInt("deliveryFee.value")).isEqualTo(fee);
+          assertThat(lastQuote.getInt("total.value")).isEqualTo(total);
+          assertThat(lastQuote.getString("unitPrice.currency")).isEqualTo("XAF");
+          assertThat(lastQuote.getString("deliveryFee.currency")).isEqualTo("XAF");
+          assertThat(lastQuote.getString("total.currency")).isEqualTo("XAF");
+          assertThat(lastQuote.getString("quotedAt")).isNotBlank();
+          assertThat(lastQuote.getString("brandLinkId")).isEqualTo(lastOffer.getString("id"));
+        });
+
+    Given(
+        "I note when the last offer and its vendor were last changed",
+        () -> changeStamps = stamps(jdbcTemplate));
+
+    Then(
+        "quoting changed neither the offer nor its vendor",
+        () -> assertThat(stamps(jdbcTemplate)).isEqualTo(changeStamps));
 
     Given(
         "that vendor opens its shop",
@@ -305,25 +366,59 @@ public class VendorOfferSteps implements En {
 
   private void createVendor(
       HttpClient httpClient, String name, String phone, double latitude, double longitude) {
-    var body =
-        Map.of(
-            "name",
-            name,
-            "phone",
-            phone(phone),
-            "latitude",
-            latitude,
-            "longitude",
-            longitude,
-            "addressText",
-            "e2e address",
-            "isStation",
-            false);
+    createVendor(httpClient, name, phone, latitude, longitude, null);
+  }
+
+  private void createVendor(
+      HttpClient httpClient,
+      String name,
+      String phone,
+      double latitude,
+      double longitude,
+      Integer deliveryFee) {
+    var body = new HashMap<String, Object>();
+    body.put("name", name);
+    body.put("phone", phone(phone));
+    body.put("latitude", latitude);
+    body.put("longitude", longitude);
+    body.put("addressText", "e2e address");
+    body.put("isStation", false);
+    if (deliveryFee != null) {
+      body.put("deliveryFeeType", "FIXED");
+      body.put("deliveryFeeAmount", money(deliveryFee));
+    }
     var response = authorized(httpClient).body(body).post("/admin/vendors");
     assertThat(response.statusCode()).as(response.asString()).isEqualTo(201);
     var vendorId = UUID.fromString(response.jsonPath().getString("vendorId"));
     httpClient.setLastVendorId(vendorId);
     vendorTokens.put(vendorId, response.jsonPath().getString("sessionToken"));
+  }
+
+  /** Quote without credentials; asserts the status when {@code expectedStatus} is set. */
+  private static Response quote(
+      HttpClient httpClient, String offerId, String withOrWithout, String mode, Integer status) {
+    var body =
+        Map.of(
+            "brandLinkId", offerId,
+            "hasEmptyBottle", "with".equals(withOrWithout),
+            "isPickup", "pickup".equals(mode));
+    var response =
+        record(httpClient, given().contentType(ContentType.JSON).body(body).post("/orders/quote"));
+    if (status != null) {
+      assertThat(response.statusCode()).as(response.asString()).isEqualTo(status);
+      assertThat(response.getHeader("Cache-Control")).contains("no-store");
+    }
+    return response;
+  }
+
+  private List<Object> stamps(JdbcTemplate jdbcTemplate) {
+    return List.of(
+        jdbcTemplate.queryForMap(
+            "SELECT vb.c_updated_at, vb.c_is_available, vb.c_price_with_exchange,"
+                + " v.c_updated_at AS vendor_updated, v.c_is_open_now"
+                + " FROM t_vendor_brands vb JOIN t_vendors v ON v.c_id = vb.c_vendor_id"
+                + " WHERE vb.c_id = ?",
+            UUID.fromString(lastOffer.getString("id"))));
   }
 
   /** "Brand size" labels of a 200 offer list, in response order. */

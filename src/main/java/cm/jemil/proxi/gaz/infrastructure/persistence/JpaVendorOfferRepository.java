@@ -67,6 +67,15 @@ class JpaVendorOfferRepository implements VendorOfferRepository {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public VendorOffer findCurrentById(VendorOfferId id) {
+    return vendorOfferSpringRepository
+        .findCurrentById(id.value())
+        .map(jpaMapper::toDomain)
+        .orElseThrow(VendorOfferNotFoundException::new);
+  }
+
+  @Override
   public void remove(VendorOffer vendorOffer) {
     var row = currentRow(vendorOffer);
     jpaMapper.fromDomain(vendorOffer, row);

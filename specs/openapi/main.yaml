@@ -25,6 +25,8 @@ tags:
     description: "Gas brand reference catalogue"
   - name: "VendorBrand"
     description: "Brands, bottle sizes and prices a vendor sells"
+  - name: "Ordering"
+    description: "Public quote and, later, orders"
 paths:
   /admin/vendors:
     get:
@@ -471,6 +473,42 @@ paths:
                 $ref: "#/components/schemas/NearbySearchResultDTO"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /orders/quote:
+    post:
+      tags:
+        - "Ordering"
+      summary: "Price an offer before ordering"
+      description: "Public. Returns the exact total for one offer found by the nearby search: the price with exchange when the client hands over an empty bottle (otherwise without), plus the vendor's delivery fee, or no fee for pickup. Writes nothing. An offer that exists but cannot be sold right now (vendor inactive or closed, offer switched off or expired) is `PROXIGAZ-409-013`; an unknown or removed offer is `PROXIGAZ-404-003`. Rate limited per client IP."
+      operationId: "quoteOrder"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteRequestDTO"
+      responses:
+        "200":
+          description: "Price breakdown"
+          headers:
+            Cache-Control:
+              description: "Always `no-store`: prices and availability change"
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteDTO"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
@@ -1635,6 +1673,51 @@ components:
           $ref: "#/components/schemas/MoneyDTO"
         priceWithoutExchange:
           $ref: "#/components/schemas/MoneyDTO"
+    QuoteRequestDTO:
+      type: "object"
+      required:
+        - "brandLinkId"
+        - "hasEmptyBottle"
+        - "isPickup"
+      properties:
+        brandLinkId:
+          type: "string"
+          format: "uuid"
+          description: "Offer id from `GET /vendors/nearby` (`brands[].brandLinkId`)"
+        hasEmptyBottle:
+          type: "boolean"
+          description: "The client hands over an empty bottle (price with exchange)"
+        isPickup:
+          type: "boolean"
+          description: "The client collects the bottle (no delivery fee)"
+    QuoteDTO:
+      type: "object"
+      required:
+        - "brandLinkId"
+        - "hasEmptyBottle"
+        - "isPickup"
+        - "unitPrice"
+        - "deliveryFee"
+        - "total"
+        - "quotedAt"
+      properties:
+        brandLinkId:
+          type: "string"
+          format: "uuid"
+        hasEmptyBottle:
+          type: "boolean"
+        isPickup:
+          type: "boolean"
+        unitPrice:
+          $ref: "#/components/schemas/MoneyDTO"
+        deliveryFee:
+          $ref: "#/components/schemas/MoneyDTO"
+        total:
+          $ref: "#/components/schemas/MoneyDTO"
+        quotedAt:
+          type: "string"
+          format: "date-time"
+          description: "When the price was computed (UTC)"
     ProblemDTO:
       type: "object"
       description: "RFC 7807 Problem Details"

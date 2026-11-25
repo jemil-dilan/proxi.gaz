@@ -22,6 +22,7 @@ import cm.jemil.proxi.gaz.domain.vendor.InvalidVendorSessionException;
 import cm.jemil.proxi.gaz.domain.vendor.VendorInactiveException;
 import cm.jemil.proxi.gaz.domain.vendor.VendorNotFoundException;
 import cm.jemil.proxi.gaz.domain.vendoroffer.BrandNotUsableException;
+import cm.jemil.proxi.gaz.domain.vendoroffer.BrandUnavailableException;
 import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferAlreadyExistsException;
 import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferNotFoundException;
 import jakarta.validation.ConstraintViolationException;
@@ -172,7 +173,8 @@ class DomainExceptionTranslator {
       case DemoAlreadyExistsException _,
           BrandAlreadyExistsException _,
           VendorOfferAlreadyExistsException _,
-          EmailAlreadyUsedException _ ->
+          EmailAlreadyUsedException _,
+          BrandUnavailableException _ ->
           HttpStatus.CONFLICT;
       case BrandNotUsableException _ -> HttpStatus.UNPROCESSABLE_CONTENT;
       case InvalidCredentialsException _,

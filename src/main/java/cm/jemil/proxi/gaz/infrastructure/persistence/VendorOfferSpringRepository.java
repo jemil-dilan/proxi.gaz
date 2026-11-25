@@ -21,6 +21,9 @@ interface VendorOfferSpringRepository extends JpaRepository<VendorOfferJpa, UUID
           + " WHERE v.id = :id AND v.vendorId = :vendorId AND v.deletedAt IS NULL")
   Optional<VendorOfferJpa> findCurrent(@Param("vendorId") UUID vendorId, @Param("id") UUID id);
 
+  @Query("SELECT v FROM VendorOfferJpa v WHERE v.id = :id AND v.deletedAt IS NULL")
+  Optional<VendorOfferJpa> findCurrentById(@Param("id") UUID id);
+
   /** {@code except} is never a real id when nothing is excluded (see the adapter). */
   @Query(
       "SELECT COUNT(v) > 0 FROM VendorOfferJpa v"
