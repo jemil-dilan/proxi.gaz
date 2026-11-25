@@ -8,7 +8,7 @@ Backend API for a neighborhood gas-cylinder ordering pilot (Cameroon). Clients r
 |------|--------|
 | Manual demand/vendor test | Go by explicit user waiver — Sprint 0 coding unblocked |
 | Sprint 0 — Foundations | Done (`PXG-001`–`PXG-011`) |
-| Sprint 1 — Vendor & Catalog | In progress (`PXG-013`–`PXG-015` and Epic 1.0 `PXG-054`–`PXG-062` done; `PXG-063` awaits its staging run; Epic 1.2 started with the brand catalogue `PXG-064`; vendor brands, availability and geo search remain) |
+| Sprint 1 — Vendor & Catalog | In progress (`PXG-013`–`PXG-015` and Epic 1.0 `PXG-054`–`PXG-062` done; `PXG-063` awaits its staging run; Epic 1.2: brand catalogue `PXG-064` and vendor brand offers `PXG-016` done; availability and geo search remain) |
 | Sprints 2–4 | Not started |
 
 Authoritative checklist: [`status.md`](status.md). Sprint breakdown: [`docs/ProxiGaz_Sprint_Plan.md`](docs/ProxiGaz_Sprint_Plan.md). How to work on tasks: [`docs/ProxiGaz_Implementation_Guideline.md`](docs/ProxiGaz_Implementation_Guideline.md).
@@ -28,8 +28,9 @@ Authoritative checklist: [`status.md`](status.md). Sprint breakdown: [`docs/Prox
 - The `local` Liquibase context seeds a development-only admin (`admin@proxigaz.local` / `password`) and five fictional vendors in central Douala. Seed data is excluded from staging and production contexts.
 - CI: Spotless + unit / data / e2e tests on GitHub Actions, an OpenAPI contract job (Spectral lint and an oasdiff breaking-change check against the target branch), and an API scenario job that runs the Sprint 1 Hurl scenario against the Jib image in Docker Compose.
 - API docs (`/v3/api-docs`, Swagger UI) are public on the `local` and `staging` profiles only; production does not serve them.
-- Brand catalogue: `GET /admin/brands` (sorted, optional `isActive` filter) and `POST /admin/brands`. Names are trimmed and unique regardless of case and spacing (`409 PROXIGAZ-409-003`); there is no seed, admins add brands. Vendors will pick brands from this list (PXG-016).
-- Admin audit log: every admin vendor write (create, update, activate/deactivate, session rotate/revoke) records who did what in `t_admin_audit_log`, in the same transaction as the change. `GET /admin/audit-log?targetType=VENDOR&targetId=…` lists entries newest first. Metadata never contains tokens, hashes or field values.
+- Brand catalogue: `GET /admin/brands` (sorted, optional `isActive` filter) and `POST /admin/brands`. Names are trimmed and unique regardless of case and spacing (`409 PROXIGAZ-409-003`); there is no seed, admins add brands. Vendors pick brands from this list.
+- Vendor brand offers: `/admin/vendors/{vendorId}/brands` (`POST`, `GET`, `PUT /{vendorBrandId}`, `DELETE /{vendorBrandId}`). An offer is an active catalogue brand in one bottle size (kg, two decimals) with prices with and without an empty bottle (whole FCFA). A vendor sells each brand and size once (`409 PROXIGAZ-409-004`); an unknown or inactive brand is `422 PROXIGAZ-422-001`. Deletion is soft. A price without exchange that is not higher than the price with exchange is accepted with a warning.
+- Admin audit log: every admin vendor, brand and offer write (vendor create, update, activate/deactivate, session rotate/revoke; brand create; offer add, update, remove) records who did what in `t_admin_audit_log`, in the same transaction as the change. `GET /admin/audit-log?targetType=VENDOR&targetId=…` lists entries newest first. Metadata never contains tokens, hashes or personal field values (offer prices are recorded).
 - Server logs carry a request correlation ID on every line; SQL statements are logged on `local` (with bind values) and `staging` (without); slow queries are logged everywhere. See [`docs/RUNTIME.md`](docs/RUNTIME.md#logging).
 
 Admin login (AUTH-01) includes JWT auth plus PXG-059 hardening (email+IP lockout → `429` / `Retry-After`, roles on `/admin/auth/me`, password `minLength`). Vendor management (VEN-01–03) and vendor session validation/rotation are implemented. Vendor brands/availability, production geo search, orders, fallback, and reviews are **not** implemented yet — see `status.md` use-case table.
