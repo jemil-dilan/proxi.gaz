@@ -5,6 +5,7 @@
 package cm.jemil.proxi.gaz.domain.vendoroffer;
 
 import cm.jemil.proxi.gaz.domain.InvalidDomainValueException;
+import cm.jemil.proxi.gaz.domain.shared.BusinessDay;
 import cm.jemil.proxi.gaz.domain.shared.CreatedAt;
 import cm.jemil.proxi.gaz.domain.vendor.VendorId;
 import java.time.Instant;
@@ -15,8 +16,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * A vendor's offer of one catalogue brand and bottle size (PXG-016). An entity: two instances are
  * the same offer when they share an id, whatever their terms. Its terms change only through {@link
- * #replace} and {@link #remove}; removal is soft, and the repository never loads a removed offer
- * again.
+ * #replace}, {@link #switchAvailability} and {@link #remove}; removal is soft, and the repository
+ * never loads a removed offer again.
  */
 public final class VendorOffer {
 
@@ -71,6 +72,15 @@ public final class VendorOffer {
     this.updatedAt = now;
   }
 
+  /**
+   * The vendor switches the offer on or off (PXG-065); brand, size and prices are kept. Switched on
+   * without an end, the offer stays sellable until the end of the business day in Africa/Douala.
+   */
+  public void switchAvailability(boolean available, @Nullable Instant availableUntil, Instant now) {
+    var until = available && availableUntil == null ? BusinessDay.endOfDay(now) : availableUntil;
+    replace(terms.withAvailability(available, until), now);
+  }
+
   /** Soft delete: the offer is switched off and stamped with {@code removedAt}. */
   public void remove(Instant removedAt) {
     requireNotRemoved();
@@ -93,6 +103,10 @@ public final class VendorOffer {
 
   public OfferTerms terms() {
     return terms;
+  }
+
+  public boolean isAvailable() {
+    return terms.available();
   }
 
   public CreatedAt createdAt() {

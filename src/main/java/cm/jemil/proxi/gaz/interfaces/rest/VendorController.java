@@ -8,21 +8,30 @@ import cm.jemil.proxi.gaz.application.usecase.CreateVendorUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase.Query;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorByIdUseCase;
+import cm.jemil.proxi.gaz.application.usecase.GetVendorOffersUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RevokeVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RotateVendorSessionUseCase;
+import cm.jemil.proxi.gaz.application.usecase.SetOwnVendorBrandAvailabilityUseCase;
+import cm.jemil.proxi.gaz.application.usecase.SetVendorOpenStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetVendorStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorUseCase;
 import cm.jemil.proxi.gaz.config.VendorPrincipal;
 import cm.jemil.proxi.gaz.domain.vendor.InvalidVendorSessionException;
+import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferId;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.api.VendorApi;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandAvailabilityDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOnboardingResponseDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOpenStatusDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorPaginationDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorSessionIdentityDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorSessionTokenDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorStatusUpdateDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorWriteDTO;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
@@ -45,6 +54,9 @@ class VendorController implements VendorApi {
   private final RotateVendorSessionUseCase rotateVendorSessionUseCase;
   private final RevokeVendorSessionUseCase revokeVendorSessionUseCase;
   private final GetVendorSessionUseCase getVendorSessionUseCase;
+  private final GetVendorOffersUseCase getVendorOffersUseCase;
+  private final SetOwnVendorBrandAvailabilityUseCase setOwnVendorBrandAvailabilityUseCase;
+  private final SetVendorOpenStatusUseCase setVendorOpenStatusUseCase;
 
   @Override
   public ResponseEntity<VendorOnboardingResponseDTO> createVendor(VendorWriteDTO request) {
@@ -115,5 +127,38 @@ class VendorController implements VendorApi {
     return ResponseEntity.status(201)
         .cacheControl(CacheControl.noStore())
         .body(new VendorSessionTokenDTO(token));
+  }
+
+  /** Vendor session (PXG-065): the vendor's own current offers. */
+  @Override
+  public ResponseEntity<List<VendorBrandDTO>> listOwnVendorBrands() {
+    return ResponseEntity.ok(
+        getVendorOffersUseCase.execute(AuthenticatedVendor.currentVendorId()).stream()
+            .map(restMapper::fromDomain)
+            .toList());
+  }
+
+  /**
+   * Vendor session (PXG-065). Date-times in the contract are UTC without an offset (ADR 0013 gap,
+   * see status.md).
+   */
+  @Override
+  public ResponseEntity<Void> setOwnVendorBrandAvailability(
+      UUID vendorBrandId, VendorBrandAvailabilityDTO request) {
+    var until = request.getAvailableUntil();
+    setOwnVendorBrandAvailabilityUseCase.execute(
+        AuthenticatedVendor.currentVendorId(),
+        VendorOfferId.from(vendorBrandId),
+        request.getIsAvailable(),
+        until == null ? null : until.toInstant(ZoneOffset.UTC));
+    return ResponseEntity.noContent().build();
+  }
+
+  /** Vendor session (PXG-065): one toggle for the whole shop. */
+  @Override
+  public ResponseEntity<Void> setVendorOpenStatus(VendorOpenStatusDTO request) {
+    setVendorOpenStatusUseCase.execute(
+        AuthenticatedVendor.currentVendorId(), request.getIsOpenNow());
+    return ResponseEntity.noContent().build();
   }
 }

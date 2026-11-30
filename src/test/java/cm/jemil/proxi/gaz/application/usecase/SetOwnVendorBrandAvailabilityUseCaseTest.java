@@ -4,9 +4,8 @@
  */
 package cm.jemil.proxi.gaz.application.usecase;
 
-import static cm.jemil.proxi.gaz.application.usecase.VendorBrandFixtures.NOW;
-import static cm.jemil.proxi.gaz.application.usecase.VendorBrandFixtures.brand;
-import static cm.jemil.proxi.gaz.application.usecase.VendorBrandFixtures.offer;
+import static cm.jemil.proxi.gaz.application.usecase.VendorOfferFixtures.NOW;
+import static cm.jemil.proxi.gaz.application.usecase.VendorOfferFixtures.offer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -16,21 +15,20 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import cm.jemil.proxi.gaz.application.outbound.BrandRepository;
 import cm.jemil.proxi.gaz.application.outbound.Clock;
 import cm.jemil.proxi.gaz.application.outbound.VendorActivityLogPort;
-import cm.jemil.proxi.gaz.application.outbound.VendorBrandRepository;
+import cm.jemil.proxi.gaz.application.outbound.VendorOfferRepository;
 import cm.jemil.proxi.gaz.domain.InvalidDomainValueException;
-import cm.jemil.proxi.gaz.domain.brand.Brand;
+import cm.jemil.proxi.gaz.domain.brand.BrandId;
 import cm.jemil.proxi.gaz.domain.vendor.VendorId;
 import cm.jemil.proxi.gaz.domain.vendoractivity.VendorActivityAction;
 import cm.jemil.proxi.gaz.domain.vendoractivity.VendorActivityEntry;
-import cm.jemil.proxi.gaz.domain.vendorbrand.VendorBrand;
-import cm.jemil.proxi.gaz.domain.vendorbrand.VendorBrandId;
-import cm.jemil.proxi.gaz.domain.vendorbrand.VendorBrandNotFoundException;
+import cm.jemil.proxi.gaz.domain.vendoroffer.OfferTerms;
+import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOffer;
+import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferId;
+import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferNotFoundException;
 import java.time.Instant;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -40,39 +38,31 @@ class SetOwnVendorBrandAvailabilityUseCaseTest {
   private static final VendorId VENDOR = VendorId.generate();
   private static final Instant LATER = NOW.plusSeconds(600);
 
-  private final BrandRepository brandRepository = mock(BrandRepository.class);
-  private final VendorBrandRepository vendorBrandRepository = mock(VendorBrandRepository.class);
+  private final VendorOfferRepository vendorOfferRepository = mock(VendorOfferRepository.class);
   private final VendorActivityLogPort activityLog = mock(VendorActivityLogPort.class);
   private final Clock clock = mock(Clock.class);
   private final SetOwnVendorBrandAvailabilityUseCase useCase =
       new SetOwnVendorBrandAvailabilityUseCase(
-          brandRepository,
-          vendorBrandRepository,
-          activityLog,
-          UnitOfWorkStubs.runningWork(),
-          clock);
+          vendorOfferRepository, activityLog, UnitOfWorkStubs.runningWork(), clock);
 
-  private Brand tradex;
-  private VendorBrand current;
+  private VendorOffer current;
+  private OfferTerms before;
 
   @BeforeEach
   void setUp() {
     when(clock.now()).thenReturn(LATER);
-    tradex = brand("Tradex", true);
-    when(brandRepository.findById(tradex.id())).thenReturn(Optional.of(tradex));
-    current = VendorBrand.create(VENDOR, offer(tradex.id(), "12.5", 6500, 25000), NOW);
-    when(vendorBrandRepository.findCurrent(VENDOR, current.id())).thenReturn(Optional.of(current));
+    current = VendorOffer.create(VENDOR, offer(BrandId.generate(), "12.5", 6500, 25000), NOW);
+    before = current.terms();
+    when(vendorOfferRepository.findCurrent(VENDOR, current.id())).thenReturn(current);
   }
 
   @Test
   void execute_shouldSwitchOnUntilTheEndOfTheDayAndRecordThatItWasDefaulted() {
-    var details = useCase.execute(VENDOR, current.id(), true, null);
+    useCase.execute(VENDOR, current.id(), true, null);
 
-    var updated = details.vendorBrand();
-    assertThat(updated.offer().availableUntil()).isEqualTo(Instant.parse("2026-11-25T23:00:00Z"));
-    assertThat(updated.offer().priceWithExchange()).isEqualTo(current.offer().priceWithExchange());
-    assertThat(details.brandName()).isEqualTo(tradex.name());
-    verify(vendorBrandRepository).update(updated);
+    assertThat(current.terms().availableUntil()).isEqualTo(Instant.parse("2026-11-25T23:00:00Z"));
+    assertThat(current.terms().priceWithExchange()).isEqualTo(before.priceWithExchange());
+    verify(vendorOfferRepository).update(current);
     var captor = ArgumentCaptor.forClass(VendorActivityEntry.class);
     verify(activityLog).record(captor.capture());
     var entry = captor.getValue();
@@ -83,7 +73,7 @@ class SetOwnVendorBrandAvailabilityUseCaseTest {
     assertThat(entry.metadata().values())
         .containsOnly(
             Map.entry("isAvailable", true),
-            Map.entry("previousAvailable", true),
+            Map.entry("previousAvailable", before.available()),
             Map.entry("availableUntil", "2026-11-25T23:00:00Z"),
             Map.entry("defaulted", true));
   }
@@ -91,21 +81,24 @@ class SetOwnVendorBrandAvailabilityUseCaseTest {
   @Test
   void execute_shouldKeepAnExplicitEndAndSwitchOff() {
     var until = LATER.plusSeconds(3600);
-    var on = useCase.execute(VENDOR, current.id(), true, until);
-    assertThat(on.vendorBrand().offer().availableUntil()).isEqualTo(until);
 
-    var off = useCase.execute(VENDOR, current.id(), false, until);
-    assertThat(off.vendorBrand().offer().available()).isFalse();
-    assertThat(off.vendorBrand().offer().availableUntil()).isNull();
+    useCase.execute(VENDOR, current.id(), true, until);
+    assertThat(current.terms().availableUntil()).isEqualTo(until);
+
+    useCase.execute(VENDOR, current.id(), false, until);
+    assertThat(current.terms().available()).isFalse();
+    assertThat(current.terms().availableUntil()).isNull();
   }
 
   @Test
   void execute_shouldReturn404ForAnOfferOfAnotherVendorOrARemovedOne() {
-    var unknown = VendorBrandId.generate();
+    var unknown = VendorOfferId.generate();
+    when(vendorOfferRepository.findCurrent(VENDOR, unknown))
+        .thenThrow(new VendorOfferNotFoundException());
 
     assertThatThrownBy(() -> useCase.execute(VENDOR, unknown, true, null))
-        .isInstanceOf(VendorBrandNotFoundException.class);
-    verify(vendorBrandRepository, never()).update(any(VendorBrand.class));
+        .isInstanceOf(VendorOfferNotFoundException.class);
+    verify(vendorOfferRepository, never()).update(any(VendorOffer.class));
     verifyNoInteractions(activityLog);
   }
 
@@ -115,7 +108,7 @@ class SetOwnVendorBrandAvailabilityUseCaseTest {
 
     assertThatThrownBy(() -> useCase.execute(VENDOR, id, true, LATER))
         .isInstanceOf(InvalidDomainValueException.class);
-    verify(vendorBrandRepository, never()).update(any(VendorBrand.class));
+    verify(vendorOfferRepository, never()).update(any(VendorOffer.class));
     verifyNoInteractions(activityLog);
   }
 }

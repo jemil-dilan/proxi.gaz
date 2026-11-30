@@ -346,19 +346,22 @@ PUT {{base_url}}/vendor/brands/{{vendor_brand_id}}/availability
 Authorization: Bearer {{first_token}}
 Content-Type: application/json
 { "isAvailable": true }
+HTTP 204
+
+GET {{base_url}}/vendor/brands
+Authorization: Bearer {{first_token}}
 HTTP 200
 [Asserts]
-jsonpath "$.isAvailable" == true
-jsonpath "$.availableUntil" matches "T23:00:00"
-jsonpath "$.priceWithExchange" == 7000
+jsonpath "$[0].isAvailable" == true
+jsonpath "$[0].availableUntil" matches "T23:00:00"
+jsonpath "$[0].priceWithExchange.value" == 7000
+jsonpath "$[0].priceWithExchange.currency" == "XAF"
 
 PUT {{base_url}}/vendor/open-status
 Authorization: Bearer {{first_token}}
 Content-Type: application/json
 { "isOpenNow": true }
-HTTP 200
-[Asserts]
-jsonpath "$.isOpenNow" == true
+HTTP 204
 
 GET {{base_url}}/vendor/session
 Authorization: Bearer {{first_token}}
@@ -376,9 +379,7 @@ PUT {{base_url}}/vendor/open-status
 Authorization: Bearer {{first_token}}
 Content-Type: application/json
 { "isOpenNow": false }
-HTTP 200
-[Asserts]
-jsonpath "$.isOpenNow" == false
+HTTP 204
 
 DELETE {{base_url}}/admin/vendors/{{vendor_id}}/brands/{{vendor_brand_id}}
 Authorization: Bearer {{admin_token}}

@@ -26,5 +26,7 @@
 		relativeToChangelogFile="true" />
 	<include file="internal/v-10-money-and-phone-as-text.xml"
 		relativeToChangelogFile="true" />
+	<include file="internal/v-11-open-now-on-vendor.xml"
+		relativeToChangelogFile="true" />
 </databaseChangeLog>
 

@@ -51,9 +51,9 @@ public record OfferTerms(
     }
   }
 
-  /** The same offer with another availability; brand, size and prices are kept. */
-  public VendorBrandOffer withAvailability(boolean isAvailable, @Nullable Instant until) {
-    return new VendorBrandOffer(
+  /** The same terms with another availability; brand, size and prices are kept. */
+  public OfferTerms withAvailability(boolean isAvailable, @Nullable Instant until) {
+    return new OfferTerms(
         brandId, size, priceWithExchange, priceWithoutExchange, isAvailable, until);
   }
 

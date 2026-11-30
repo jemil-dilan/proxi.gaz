@@ -25,8 +25,6 @@ tags:
     description: "Gas brand reference catalogue"
   - name: "VendorBrand"
     description: "Brands, bottle sizes and prices a vendor sells"
-  - name: "VendorSelfService"
-    description: "Operations a vendor performs with its own session"
 paths:
   /admin/vendors:
     get:
@@ -325,7 +323,7 @@ paths:
   /vendor/brands:
     get:
       tags:
-        - "VendorSelfService"
+        - "Vendor"
       summary: "List my brand offers"
       description: "Returns the authenticated vendor's current offers (removed ones excluded), sorted by brand name (case-insensitive) then bottle size. The vendor comes from the session, never from the request."
       operationId: "listOwnVendorBrands"
@@ -349,7 +347,7 @@ paths:
   /vendor/brands/{vendorBrandId}/availability:
     put:
       tags:
-        - "VendorSelfService"
+        - "Vendor"
       summary: "Switch one of my offers on or off"
       description: "Sets whether an offer is sellable and until when. Switching on without `availableUntil` keeps the offer on until the end of the current day in Africa/Douala (next local midnight, i.e. 23:00 UTC). Brand, size and prices cannot be changed here. An offer of another vendor, or a removed one, is not found (`PROXIGAZ-404-003`). Every call is recorded in the vendor activity log."
       operationId: "setOwnVendorBrandAvailability"
@@ -369,12 +367,8 @@ paths:
             schema:
               $ref: "#/components/schemas/VendorBrandAvailabilityDTO"
       responses:
-        "200":
-          description: "Offer availability updated"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/VendorBrandDTO"
+        "204":
+          description: "Successful operation"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -388,7 +382,7 @@ paths:
   /vendor/open-status:
     put:
       tags:
-        - "VendorSelfService"
+        - "Vendor"
       summary: "Open or close my shop"
       description: "One toggle for the whole shop (ADR 0012): a closed vendor sells nothing, whatever its offers say. Every call is recorded in the vendor activity log."
       operationId: "setVendorOpenStatus"
@@ -401,12 +395,8 @@ paths:
             schema:
               $ref: "#/components/schemas/VendorOpenStatusDTO"
       responses:
-        "200":
-          description: "Open status updated"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/VendorOpenStatusDTO"
+        "204":
+          description: "Successful operation"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":

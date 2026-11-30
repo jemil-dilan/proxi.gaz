@@ -77,21 +77,13 @@ class UpdateVendorUseCaseTest {
   @Test
   void execute_shouldKeepTheVendorsOpenStatus() {
     when(clock.now()).thenReturn(Instant.EPOCH);
-    var vendor = vendor(VendorId.generate(), UserId.generate(), "Before", true);
+    var userId = UserId.generate();
+    var vendor = vendor(VendorId.generate(), userId, "Before", true);
     vendor.changeOpenStatus(true);
     when(repository.findById(vendor.getId())).thenReturn(vendor);
+    when(userRepository.findById(userId)).thenReturn(user(userId, null));
 
-    useCase.execute(
-        ADMIN,
-        new UpdateVendorUseCase.Command(
-            vendor.getId(),
-            VendorName.from("After"),
-            PhoneNumber.from("+237699002002"),
-            GeoPoint.of(4.06, 9.71),
-            AddressText.from("Akwa"),
-            false,
-            DeliveryFeeType.from("flat"),
-            Money.fcfa(1500)));
+    useCase.execute(ADMIN, command(vendor, null));
 
     var updatedCaptor = ArgumentCaptor.forClass(Vendor.class);
     verify(repository).update(updatedCaptor.capture());

@@ -150,13 +150,12 @@ public class ProxiGazBeans {
 
   @Bean
   public SetOwnVendorBrandAvailabilityUseCase setOwnVendorBrandAvailabilityUseCase(
-      BrandRepository brandRepository,
-      VendorBrandRepository vendorBrandRepository,
+      VendorOfferRepository vendorOfferRepository,
       VendorActivityLogPort activityLog,
       UnitOfWork unitOfWork,
       Clock clock) {
     return new SetOwnVendorBrandAvailabilityUseCase(
-        brandRepository, vendorBrandRepository, activityLog, unitOfWork, clock);
+        vendorOfferRepository, activityLog, unitOfWork, clock);
   }
 
   @Bean

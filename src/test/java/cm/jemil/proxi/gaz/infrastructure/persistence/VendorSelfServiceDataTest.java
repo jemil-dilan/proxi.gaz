@@ -13,7 +13,7 @@ import cm.jemil.proxi.gaz.application.outbound.UserRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorActivityLogPort;
 import cm.jemil.proxi.gaz.application.outbound.VendorOnboardingRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorRepository;
-import cm.jemil.proxi.gaz.application.usecase.AddVendorBrandUseCase;
+import cm.jemil.proxi.gaz.application.usecase.AddVendorOfferUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetOwnVendorBrandAvailabilityUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetVendorOpenStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorUseCase;
@@ -35,9 +35,10 @@ import cm.jemil.proxi.gaz.domain.vendor.VendorName;
 import cm.jemil.proxi.gaz.domain.vendor.VendorSession;
 import cm.jemil.proxi.gaz.domain.vendor.VendorSessionTokenHash;
 import cm.jemil.proxi.gaz.domain.vendoractivity.VendorActivityEntry;
-import cm.jemil.proxi.gaz.domain.vendorbrand.BottleSize;
-import cm.jemil.proxi.gaz.domain.vendorbrand.Price;
-import cm.jemil.proxi.gaz.domain.vendorbrand.VendorBrandOffer;
+import cm.jemil.proxi.gaz.domain.vendoroffer.BottleSize;
+import cm.jemil.proxi.gaz.domain.vendoroffer.OfferTerms;
+import cm.jemil.proxi.gaz.domain.vendoroffer.Price;
+import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferId;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -62,7 +63,7 @@ class VendorSelfServiceDataTest {
   @Autowired private UserRepository userRepository;
   @Autowired private UnitOfWork unitOfWork;
   @Autowired private VendorActivityLogPort activityLog;
-  @Autowired private AddVendorBrandUseCase addVendorBrand;
+  @Autowired private AddVendorOfferUseCase addVendorOffer;
   @Autowired private SetOwnVendorBrandAvailabilityUseCase setAvailability;
   @Autowired private SetVendorOpenStatusUseCase setOpenStatus;
   @Autowired private UpdateVendorUseCase updateVendor;
@@ -99,6 +100,7 @@ class VendorSelfServiceDataTest {
         persistAdmin(),
         new UpdateVendorUseCase.Command(
             vendor.getId(),
+            null,
             VendorName.from("Renamed Self Service Vendor"),
             vendor.getPhone(),
             vendor.getLocation(),
@@ -120,34 +122,35 @@ class VendorSelfServiceDataTest {
           return brand;
         });
     var offer =
-        new VendorBrandOffer(
+        new OfferTerms(
             brand.id(),
             BottleSize.of(new BigDecimal("6")),
             Price.fcfa(3000),
             Price.fcfa(15000),
             false,
             null);
-    var added = addVendorBrand.execute(persistAdmin(), vendor.getId(), offer).vendorBrand();
+    var added = VendorOfferId.from(addVendorOffer.execute(persistAdmin(), vendor.getId(), offer));
 
-    var switched = setAvailability.execute(vendor.getId(), added.id(), true, null).vendorBrand();
+    setAvailability.execute(vendor.getId(), added, true, null);
 
     var row =
         jdbc.queryForMap(
             "SELECT c_is_available, c_available_until, c_price_with_exchange,"
                 + " c_price_without_exchange FROM t_vendor_brands WHERE c_id = ?",
-            added.id().value());
+            added.value());
     assertThat(row.get("c_is_available")).isEqualTo(true);
     assertThat(row.get("c_available_until")).isNotNull();
-    assertThat(row.get("c_price_with_exchange")).isEqualTo(3000);
-    assertThat(row.get("c_price_without_exchange")).isEqualTo(15000);
-    assertThat(switched.offer().availableUntil()).isAfter(Instant.now());
+    assertThat(row.get("c_price_with_exchange")).isEqualTo("XAF;3000");
+    assertThat(row.get("c_price_without_exchange")).isEqualTo("XAF;15000");
+    assertThat(((java.sql.Timestamp) row.get("c_available_until")).toInstant())
+        .isAfter(Instant.now());
     assertThat(
             jdbc.queryForObject(
                 "SELECT c_target_id FROM t_vendor_activity_log WHERE c_vendor_id = ?"
                     + " AND c_action = 'VENDOR_AVAILABILITY_CHANGED'",
                 UUID.class,
                 vendor.getId().value()))
-        .isEqualTo(added.id().value());
+        .isEqualTo(added.value());
   }
 
   @Test

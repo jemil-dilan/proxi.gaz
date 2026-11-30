@@ -163,18 +163,19 @@ public class VendorOfferSteps implements En {
     When(
         "I switch the last offer off as admin",
         () -> {
+          var offerId = lastOffer.getString("id");
           var response = put(httpClient, offerVendorId, false);
-          assertThat(response.statusCode()).as(response.asString()).isEqualTo(200);
-          lastOffer = response.jsonPath();
+          assertThat(response.statusCode()).as(response.asString()).isEqualTo(204);
+          lastOffer = fetchOffer(httpClient, offerVendorId, offerId);
         });
 
     When(
         "I switch the last offer on without an end",
-        () -> lastOffer = switchOffer(httpClient, Map.of("isAvailable", true), 200));
+        () -> lastOffer = switchOffer(httpClient, Map.of("isAvailable", true), 204));
 
     When(
         "I switch the last offer off",
-        () -> lastOffer = switchOffer(httpClient, Map.of("isAvailable", false), 200));
+        () -> lastOffer = switchOffer(httpClient, Map.of("isAvailable", false), 204));
 
     When(
         "I try to switch the last offer on",
@@ -212,9 +213,9 @@ public class VendorOfferSteps implements En {
           assertThat(lastOffer.getString("availableUntil")).isNull();
         });
 
-    When("I open my shop", () -> setOpenStatus(httpClient, true, 200));
+    When("I open my shop", () -> setOpenStatus(httpClient, true, 204));
 
-    When("I close my shop", () -> setOpenStatus(httpClient, false, 200));
+    When("I close my shop", () -> setOpenStatus(httpClient, false, 204));
 
     When("I try to open my shop", () -> setOpenStatus(httpClient, true, null));
 
@@ -324,19 +325,32 @@ public class VendorOfferSteps implements En {
         .toList();
   }
 
-  /** Vendor switch of the last offer; asserts the status when {@code expectedStatus} is set. */
+  /**
+   * Vendor switch of the last offer; asserts the status when {@code expectedStatus} is set. The
+   * endpoint answers 204, so on success the offer is read back from the vendor's own list.
+   */
   private JsonPath switchOffer(
       HttpClient httpClient, Map<String, Object> body, Integer expectedStatus) {
+    var offerId = lastOffer.getString("id");
     var response =
         record(
             httpClient,
-            authorized(httpClient)
-                .body(body)
-                .put("/vendor/brands/" + lastOffer.getString("id") + "/availability"));
-    if (expectedStatus != null) {
-      assertThat(response.statusCode()).as(response.asString()).isEqualTo(expectedStatus);
+            authorized(httpClient).body(body).put("/vendor/brands/" + offerId + "/availability"));
+    if (expectedStatus == null) {
+      return lastOffer;
     }
-    return response.jsonPath();
+    assertThat(response.statusCode()).as(response.asString()).isEqualTo(expectedStatus);
+    return fetchOwnOffer(httpClient, offerId);
+  }
+
+  /** The offer as the signed-in vendor sees it in {@code GET /vendor/brands}. */
+  private static JsonPath fetchOwnOffer(HttpClient httpClient, String offerId) {
+    var response = authorized(httpClient).get("/vendor/brands");
+    assertThat(response.statusCode()).as(response.asString()).isEqualTo(200);
+    var json = response.jsonPath();
+    var index = json.getList("id", String.class).indexOf(offerId);
+    assertThat(index).as("offer %s in %s", offerId, response.asString()).isNotNegative();
+    return jsonPath(json.getMap("[" + index + "]"));
   }
 
   private static void setOpenStatus(HttpClient httpClient, boolean open, Integer expectedStatus) {
@@ -346,7 +360,6 @@ public class VendorOfferSteps implements En {
             authorized(httpClient).body(Map.of("isOpenNow", open)).put("/vendor/open-status"));
     if (expectedStatus != null) {
       assertThat(response.statusCode()).as(response.asString()).isEqualTo(expectedStatus);
-      assertThat(response.jsonPath().getBoolean("isOpenNow")).isEqualTo(open);
     }
   }
 
@@ -402,8 +415,8 @@ public class VendorOfferSteps implements En {
     return put(
         httpClient,
         vendorId,
-        lastOffer.getInt("priceWithExchange"),
-        lastOffer.getInt("priceWithoutExchange"),
+        lastOffer.getInt("priceWithExchange.value"),
+        lastOffer.getInt("priceWithoutExchange.value"),
         available);
   }
 
