@@ -12,7 +12,10 @@ public enum AuditAction {
   VENDOR_DEACTIVATED,
   VENDOR_SESSION_ROTATED,
   VENDOR_SESSION_REVOKED,
-  BRAND_CREATED;
+  BRAND_CREATED,
+  VENDOR_BRAND_ADDED,
+  VENDOR_BRAND_UPDATED,
+  VENDOR_BRAND_REMOVED;
 
   /** Action recorded by a status change, named after the requested state. */
   public static AuditAction forStatus(boolean isActive) {

@@ -18,4 +18,4 @@ One toggle closes the whole shop.
 
 ## Implementation state
 
-**Not yet matching the schema:** `c_is_open_now` is on `t_vendor_brands` (`v-1-core-schema.xml`). PXG-065 moves it to `t_vendors` with a forward migration. The `Availability` value object (PXG-006) already implements the rule.
+**Not yet matching the schema:** `c_is_open_now` is on `t_vendor_brands` (`v-1-core-schema.xml`). PXG-065 moves it to `t_vendors` with a forward migration. PXG-016 (which linked offers to `t_brands`) left the column in place and unmapped by JPA, so it only holds its `false` default. The `Availability` value object (PXG-006) already implements the rule.

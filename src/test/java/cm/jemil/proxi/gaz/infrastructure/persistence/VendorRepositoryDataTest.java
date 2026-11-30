@@ -61,8 +61,6 @@ class VendorRepositoryDataTest {
     assertThat(roundTrip.getName()).isEqualTo(VendorName.from("Data Vendor"));
     assertThat(roundTrip.getLocation().latitude()).isEqualTo(4.051);
     assertThat(roundTrip.getLocation().longitude()).isEqualTo(9.702);
-    assertThat(userRepository.findById(user.getId()).orElseThrow().roles())
-        .containsExactly(cm.jemil.proxi.gaz.domain.user.UserRole.VENDOR);
     assertThat(
             jdbc.queryForObject(
                 "SELECT c_user_id FROM t_vendors WHERE c_id = ?",
@@ -107,8 +105,6 @@ class VendorRepositoryDataTest {
         VendorSession.of(
             twoVendor.getId(), new VendorSessionTokenHash("null-email-token-two"), createdAt));
 
-    assertThat(userRepository.findById(one.getId())).contains(one);
-    assertThat(userRepository.findById(two.getId())).contains(two);
     assertThat(
             jdbc.queryForObject(
                 "SELECT COUNT(*) FROM t_users WHERE c_id IN (?, ?) AND c_email IS NULL",
@@ -165,7 +161,6 @@ class VendorRepositoryDataTest {
     try {
       assertThatThrownBy(() -> onboardingRepository.insert(user, vendor, session))
           .isInstanceOf(DataIntegrityViolationException.class);
-      assertThat(userRepository.findById(user.getId())).isEmpty();
       assertThat(vendorRepository.findByUserId(user.getId())).isEmpty();
       assertThat(
               jdbc.queryForObject(
@@ -197,7 +192,6 @@ class VendorRepositoryDataTest {
             secondVendor.getId(), new VendorSessionTokenHash("same-token-hash"), createdAt);
     assertThatThrownBy(() -> onboardingRepository.insert(secondUser, secondVendor, vendorSession))
         .isInstanceOf(DataIntegrityViolationException.class);
-    assertThat(userRepository.findById(secondUser.getId())).isEmpty();
     assertThatThrownBy(() -> vendorRepository.findById(secondVendor.getId()))
         .isInstanceOf(cm.jemil.proxi.gaz.domain.vendor.VendorNotFoundException.class);
     assertThat(

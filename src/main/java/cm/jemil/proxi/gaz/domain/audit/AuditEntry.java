@@ -47,6 +47,22 @@ public record AuditEntry(
         createdAt);
   }
 
+  public static AuditEntry vendorBrand(
+      UserId adminUserId,
+      AuditAction action,
+      UUID vendorOfferId,
+      AuditMetadata metadata,
+      CreatedAt createdAt) {
+    return new AuditEntry(
+        AuditEntryId.generate(),
+        adminUserId,
+        action,
+        AuditTargetType.VENDOR_BRAND,
+        vendorOfferId,
+        metadata,
+        createdAt);
+  }
+
   public static AuditEntry vendor(
       UserId adminUserId,
       AuditAction action,

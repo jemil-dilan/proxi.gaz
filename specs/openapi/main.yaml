@@ -23,6 +23,8 @@ tags:
     description: "Admin audit trail"
   - name: "Brand"
     description: "Gas brand reference catalogue"
+  - name: "VendorBrand"
+    description: "Brands, bottle sizes and prices a vendor sells"
 paths:
   /admin/vendors:
     get:
@@ -102,7 +104,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateVendorDTO"
+              $ref: "#/components/schemas/VendorWriteDTO"
       responses:
         "201":
           description: "Vendor created"
@@ -167,7 +169,7 @@ paths:
       tags:
         - "Vendor"
       summary: "Replace vendor details"
-      description: "Replaces the vendor profile (full replacement). Activation changes only through `PUT /admin/vendors/{vendorId}/status`."
+      description: "Replaces the vendor profile (full replacement), including the owning user's contact email; omitting `email` clears it. Activation changes only through `PUT /admin/vendors/{vendorId}/status`."
       operationId: "updateVendor"
       security:
         - adminAuth: []
@@ -183,7 +185,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/VendorUpdateDTO"
+              $ref: "#/components/schemas/VendorWriteDTO"
       responses:
         "204":
           description: "Vendor updated"
@@ -195,6 +197,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalServerError"
   /admin/vendors/{vendorId}/status:
@@ -428,6 +432,162 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /admin/vendors/{vendorId}/brands:
+    get:
+      tags:
+        - "VendorBrand"
+      summary: "List a vendor's brands"
+      description: "Returns the vendor's current brand offers (removed ones excluded), sorted by brand name (case-insensitive) then bottle size."
+      operationId: "listVendorBrands"
+      security:
+        - adminAuth: []
+      parameters:
+        - name: "vendorId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "Vendor brand offers"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/VendorBrandDTO"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    post:
+      tags:
+        - "VendorBrand"
+      summary: "Add a brand offer to a vendor"
+      description: "Adds a brand and bottle size with its two prices. The brand must exist in the catalogue and be active (`PROXIGAZ-422-001`); a vendor sells each brand and size once (`PROXIGAZ-409-004`). Inactive vendors may still be edited. The change is recorded in the audit log."
+      operationId: "createVendorBrand"
+      security:
+        - adminAuth: []
+      parameters:
+        - name: "vendorId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVendorBrandDTO"
+      responses:
+        "201":
+          description: "Brand offer created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreationResponseDTO"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /admin/vendors/{vendorId}/brands/{vendorBrandId}:
+    put:
+      tags:
+        - "VendorBrand"
+      summary: "Replace a vendor brand offer"
+      description: "Replaces the brand, size, prices and availability of an offer (full replacement). An offer of another vendor, or a removed one, is not found (`PROXIGAZ-404-003`). The change is recorded in the audit log."
+      operationId: "updateVendorBrand"
+      security:
+        - adminAuth: []
+      parameters:
+        - name: "vendorId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "vendorBrandId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVendorBrandDTO"
+      responses:
+        "204":
+          description: "Successful Operation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    delete:
+      tags:
+        - "VendorBrand"
+      summary: "Remove a vendor brand offer"
+      description: "Soft delete: the offer becomes unavailable and disappears from listings and searches, but is kept for history. The removal is recorded in the audit log."
+      operationId: "deleteVendorBrand"
+      security:
+        - adminAuth: []
+      parameters:
+        - name: "vendorId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "vendorBrandId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "204":
+          description: "Brand offer removed"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalServerError"
   /admin/audit-log:
@@ -773,8 +933,9 @@ components:
           type: "string"
         description:
           type: "string"
-    CreateVendorDTO:
+    VendorWriteDTO:
       type: "object"
+      description: "Vendor profile accepted by onboarding (POST) and full replacement (PUT)."
       required:
         - "name"
         - "phone"
@@ -787,16 +948,13 @@ components:
           type: "string"
           format: "email"
           maxLength: 254
+          description: "Admin contact email, stored on the vendor's owning user. Optional; on PUT, omitting it clears the stored email."
         name:
           type: "string"
           minLength: 1
           maxLength: 255
         phone:
-          type: "string"
-          pattern: "^\\+237[26]\\d{8}$"
-          minLength: 1
-          maxLength: 32
-          description: "E.164 formatted Cameroon phone number"
+          $ref: "#/components/schemas/PhoneNumberDTO"
         latitude:
           type: "number"
           format: "double"
@@ -822,59 +980,7 @@ components:
             - "FIXED"
           description: "Delivery fee type: NONE or FIXED"
         deliveryFeeAmount:
-          type: "integer"
-          format: "int32"
-          minimum: 0
-          description: "Required when deliveryFeeType is FIXED"
-    VendorUpdateDTO:
-      type: "object"
-      required:
-        - "name"
-        - "phone"
-        - "latitude"
-        - "longitude"
-        - "isStation"
-        - "addressText"
-      properties:
-        name:
-          type: "string"
-          minLength: 1
-          maxLength: 255
-        phone:
-          type: "string"
-          pattern: "^\\+237[26]\\d{8}$"
-          minLength: 1
-          maxLength: 32
-          description: "E.164 formatted Cameroon phone number"
-        latitude:
-          type: "number"
-          format: "double"
-          minimum: 1.6
-          maximum: 13.1
-          description: "Latitude in Cameroon bounding box (1.6 to 13.1)"
-        longitude:
-          type: "number"
-          format: "double"
-          minimum: 8.4
-          maximum: 16.2
-          description: "Longitude in Cameroon bounding box (8.4 to 16.2)"
-        addressText:
-          type: "string"
-          minLength: 1
-          maxLength: 512
-        isStation:
-          type: "boolean"
-        deliveryFeeType:
-          type: "string"
-          enum:
-            - "NONE"
-            - "FIXED"
-          description: "Delivery fee type: NONE or FIXED"
-        deliveryFeeAmount:
-          type: "integer"
-          format: "int32"
-          minimum: 0
-          description: "Required when deliveryFeeType is FIXED"
+          $ref: "#/components/schemas/MoneyDTO"
     VendorOnboardingResponseDTO:
       type: "object"
       required:
@@ -917,7 +1023,7 @@ components:
           nullable: true
           description: "Admin contact email"
         phone:
-          type: "string"
+          $ref: "#/components/schemas/PhoneNumberDTO"
         latitude:
           type: "number"
           format: "double"
@@ -931,8 +1037,7 @@ components:
         deliveryFeeType:
           type: "string"
         deliveryFeeAmount:
-          type: "integer"
-          format: "int32"
+          $ref: "#/components/schemas/MoneyDTO"
         isActive:
           type: "boolean"
         createdAt:
@@ -1006,6 +1111,7 @@ components:
       enum:
         - "VENDOR"
         - "BRAND"
+        - "VENDOR_BRAND"
     AuditLogEntryDTO:
       type: "object"
       required:
@@ -1040,19 +1146,23 @@ components:
             - "VENDOR_SESSION_ROTATED"
             - "VENDOR_SESSION_REVOKED"
             - "BRAND_CREATED"
+            - "VENDOR_BRAND_ADDED"
+            - "VENDOR_BRAND_UPDATED"
+            - "VENDOR_BRAND_REMOVED"
         targetType:
           type: "string"
           description: "Kind of audited resource. The set grows as features are audited: clients must accept values not listed here."
           x-extensible-enum:
             - "VENDOR"
             - "BRAND"
+            - "VENDOR_BRAND"
         targetId:
           type: "string"
           format: "uuid"
         metadata:
           type: "object"
           additionalProperties: true
-          description: "Action details: `isActive` (created), `changedFields` (updated), `previousActive` (status). Never credentials or tokens."
+          description: "Action details: `isActive` (created), `changedFields` (updated), `previousActive` (status); vendor brand entries also carry `vendorId` and the previous and new prices. Never credentials or tokens."
         createdAt:
           type: "string"
           format: "date-time"
@@ -1107,6 +1217,127 @@ components:
           minLength: 1
           maxLength: 64
           description: "Brand name; unique regardless of case and spacing"
+    CreateVendorBrandDTO:
+      type: "object"
+      required:
+        - "brandId"
+        - "sizeKg"
+        - "priceWithExchange"
+        - "priceWithoutExchange"
+        - "isAvailable"
+      properties:
+        brandId:
+          type: "string"
+          format: "uuid"
+          description: "Active brand of the catalogue (`GET /admin/brands`)"
+        sizeKg:
+          type: "number"
+          exclusiveMinimum: true
+          minimum: 0
+          maximum: 50
+          description: "Bottle size in kg, at most two decimals (e.g. 6, 12.5)"
+        priceWithExchange:
+          $ref: "#/components/schemas/MoneyDTO"
+        priceWithoutExchange:
+          $ref: "#/components/schemas/MoneyDTO"
+        isAvailable:
+          type: "boolean"
+        availableUntil:
+          type: "string"
+          format: "date-time"
+          nullable: true
+          description: "UTC instant until which the offer is sellable. Required and in the future when `isAvailable` is true; ignored otherwise."
+    MoneyDTO:
+      type: "object"
+      description: "An amount of money in a supported ISO 4217 currency. The client sends the currency (for example the currency of the vendor's country); the server rejects unsupported codes and amounts with more decimals than the currency allows."
+      required:
+        - "value"
+        - "currency"
+      properties:
+        value:
+          type: "number"
+          minimum: 0
+          description: "Amount in the given currency. XAF and XOF accept whole numbers only; the other supported currencies accept up to two decimals."
+          example: 6500
+        currency:
+          type: "string"
+          enum:
+            - "XAF"
+            - "XOF"
+            - "NGN"
+            - "EUR"
+            - "USD"
+          description: "ISO 4217 currency code chosen by the client."
+          example: "XAF"
+
+    PhoneNumberDTO:
+      type: "object"
+      description: "A phone number split into its international dialling code and national number."
+      required:
+        - "countryCode"
+        - "number"
+      properties:
+        countryCode:
+          type: "string"
+          pattern: "^237$"
+          description: "International dialling code; only 237 (Cameroon) is supported"
+          example: "237"
+        number:
+          type: "string"
+          pattern: "^[26]\\d{8}$"
+          description: "Nine-digit Cameroon mobile number without the country code"
+          example: "653492410"
+    VendorBrandDTO:
+      type: "object"
+      required:
+        - "id"
+        - "vendorId"
+        - "brandId"
+        - "brandName"
+        - "sizeKg"
+        - "priceWithExchange"
+        - "priceWithoutExchange"
+        - "isAvailable"
+        - "createdAt"
+        - "updatedAt"
+        - "warnings"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        vendorId:
+          type: "string"
+          format: "uuid"
+        brandId:
+          type: "string"
+          format: "uuid"
+        brandName:
+          type: "string"
+        sizeKg:
+          type: "number"
+        priceWithExchange:
+          $ref: "#/components/schemas/MoneyDTO"
+        priceWithoutExchange:
+          $ref: "#/components/schemas/MoneyDTO"
+        isAvailable:
+          type: "boolean"
+        availableUntil:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        createdAt:
+          type: "string"
+          format: "date-time"
+        updatedAt:
+          type: "string"
+          format: "date-time"
+        warnings:
+          type: "array"
+          description: "Non-blocking remarks about the offer. `PRICE_WITHOUT_EXCHANGE_NOT_HIGHER`: the price without exchange is not above the price with exchange."
+          items:
+            type: "string"
+            x-extensible-enum:
+              - "PRICE_WITHOUT_EXCHANGE_NOT_HIGHER"
     ProblemDTO:
       type: "object"
       description: "RFC 7807 Problem Details"
@@ -1189,6 +1420,12 @@ components:
             $ref: "#/components/schemas/ProblemDTO"
     Conflict:
       description: "Conflict - Resource already exists or operation conflicts"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDTO"
+    UnprocessableEntity:
+      description: "Unprocessable Entity - The request references something that cannot be used"
       content:
         application/problem+json:
           schema:

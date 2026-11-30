@@ -22,5 +22,9 @@
 		relativeToChangelogFile="true" />
 	<include file="internal/v-8-brands.xml"
 		relativeToChangelogFile="true" />
+	<include file="internal/v-9-vendor-brand-catalogue-link.xml"
+		relativeToChangelogFile="true" />
+	<include file="internal/v-10-money-and-phone-as-text.xml"
+		relativeToChangelogFile="true" />
 </databaseChangeLog>
 

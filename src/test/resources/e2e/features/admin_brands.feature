@@ -45,3 +45,7 @@ Feature: Admin brand catalogue
     Then The last request failed with the http status 'FORBIDDEN'
     When I try to create the brand 'PXG064 Forbidden Gas'
     Then The last request failed with the http status 'FORBIDDEN'
+
+  Scenario: Creating a brand requires authentication
+    When I try to create the brand 'PXG064 Anonymous Gas'
+    Then The last request failed with the http status 'UNAUTHORIZED'

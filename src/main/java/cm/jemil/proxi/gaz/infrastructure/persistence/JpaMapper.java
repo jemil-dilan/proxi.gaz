@@ -8,6 +8,7 @@ import cm.jemil.proxi.gaz.domain.audit.AuditAction;
 import cm.jemil.proxi.gaz.domain.audit.AuditEntry;
 import cm.jemil.proxi.gaz.domain.audit.AuditMetadata;
 import cm.jemil.proxi.gaz.domain.audit.AuditTargetType;
+import cm.jemil.proxi.gaz.domain.brand.BrandId;
 import cm.jemil.proxi.gaz.domain.demo.Demo;
 import cm.jemil.proxi.gaz.domain.demo.DemoDescription;
 import cm.jemil.proxi.gaz.domain.demo.DemoId;
@@ -15,6 +16,7 @@ import cm.jemil.proxi.gaz.domain.demo.DemoName;
 import cm.jemil.proxi.gaz.domain.demo.DemoReference;
 import cm.jemil.proxi.gaz.domain.shared.AddressText;
 import cm.jemil.proxi.gaz.domain.shared.CreatedAt;
+import cm.jemil.proxi.gaz.domain.shared.Currency;
 import cm.jemil.proxi.gaz.domain.shared.Email;
 import cm.jemil.proxi.gaz.domain.shared.GeoPoint;
 import cm.jemil.proxi.gaz.domain.shared.Money;
@@ -27,8 +29,16 @@ import cm.jemil.proxi.gaz.domain.vendor.Vendor;
 import cm.jemil.proxi.gaz.domain.vendor.VendorId;
 import cm.jemil.proxi.gaz.domain.vendor.VendorName;
 import cm.jemil.proxi.gaz.domain.vendor.VendorSession;
+import cm.jemil.proxi.gaz.domain.vendoroffer.BottleSize;
+import cm.jemil.proxi.gaz.domain.vendoroffer.OfferTerms;
+import cm.jemil.proxi.gaz.domain.vendoroffer.Price;
+import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOffer;
+import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferId;
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
+import javax.money.Monetary;
+import javax.money.MonetaryAmount;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Point;
@@ -83,12 +93,12 @@ interface JpaMapper {
   @Mapping(target = "id", source = "id.value")
   @Mapping(target = "userId", source = "userId.value")
   @Mapping(target = "name", source = "name.value")
-  @Mapping(target = "phone", source = "phone.value")
+  @Mapping(target = "phone", source = "phone")
   @Mapping(target = "addressText", source = "addressText.value")
   @Mapping(target = "location", source = "location")
   @Mapping(target = "station", source = "station")
   @Mapping(target = "deliveryFeeType", source = "deliveryFeeType.value")
-  @Mapping(target = "deliveryFeeAmount", source = "deliveryFeeAmount.amountFcfa")
+  @Mapping(target = "deliveryFeeAmount", source = "deliveryFeeAmount")
   @Mapping(target = "active", source = "active")
   @Mapping(target = "updatedAt", expression = "java(java.time.Instant.now())")
   VendorJpa toJpa(Vendor vendor);
@@ -97,12 +107,12 @@ interface JpaMapper {
   @Mapping(target = "id", source = "id.value")
   @Mapping(target = "userId", source = "userId.value")
   @Mapping(target = "name", source = "name.value")
-  @Mapping(target = "phone", source = "phone.value")
+  @Mapping(target = "phone", source = "phone")
   @Mapping(target = "addressText", source = "addressText.value")
   @Mapping(target = "location", source = "location")
   @Mapping(target = "station", source = "station")
   @Mapping(target = "deliveryFeeType", source = "deliveryFeeType.value")
-  @Mapping(target = "deliveryFeeAmount", source = "deliveryFeeAmount.amountFcfa")
+  @Mapping(target = "deliveryFeeAmount", source = "deliveryFeeAmount")
   @Mapping(target = "active", source = "active")
   @Mapping(target = "updatedAt", expression = "java(java.time.Instant.now())")
   void fromDomain(Vendor vendor, @MappingTarget VendorJpa target);
@@ -113,12 +123,12 @@ interface JpaMapper {
         VendorId.from(entity.getId()),
         UserId.from(entity.getUserId()),
         VendorName.from(entity.getName()),
-        PhoneNumber.from(entity.getPhone()),
+        toPhoneNumber(entity.getPhone()),
         GeoPoint.of(location.getY(), location.getX()),
         AddressText.fromOptional(entity.getAddressText()).orElse(null),
         entity.isStation(),
         DeliveryFeeType.fromOptional(entity.getDeliveryFeeType()).orElse(null),
-        Optional.ofNullable(entity.getDeliveryFeeAmount()).map(Money::fcfa).orElse(null),
+        toMoney(entity.getDeliveryFeeAmount()),
         entity.isActive());
   }
 
@@ -147,12 +157,80 @@ interface JpaMapper {
   @Mapping(target = "description", source = "description.value")
   DemoJpa fromDomain(Demo demo);
 
+  default VendorOfferJpa toJpa(VendorOffer vendorOffer) {
+    var row = new VendorOfferJpa();
+    fromDomain(vendorOffer, row);
+    return row;
+  }
+
+  default void fromDomain(VendorOffer vendorOffer, VendorOfferJpa row) {
+    var terms = vendorOffer.terms();
+    row.setId(vendorOffer.id().value());
+    row.setVendorId(vendorOffer.vendorId().value());
+    row.setBrandId(terms.brandId().value());
+    row.setSizeKg(terms.size().kg());
+    row.setPriceWithExchange(toMonetaryAmount(terms.priceWithExchange().money()));
+    row.setPriceWithoutExchange(toMonetaryAmount(terms.priceWithoutExchange().money()));
+    row.setAvailable(terms.available());
+    row.setAvailableUntil(terms.availableUntil());
+    row.setCreatedAt(vendorOffer.createdAt().value());
+    row.setUpdatedAt(vendorOffer.updatedAt());
+    row.setDeletedAt(vendorOffer.deletedAt().orElse(null));
+  }
+
+  default VendorOffer toDomain(VendorOfferJpa row) {
+    return VendorOffer.reconstitute(
+        VendorOfferId.from(row.getId()),
+        VendorId.from(row.getVendorId()),
+        new OfferTerms(
+            BrandId.from(row.getBrandId()),
+            BottleSize.of(row.getSizeKg()),
+            new Price(toMoney(row.getPriceWithExchange())),
+            new Price(toMoney(row.getPriceWithoutExchange())),
+            row.isAvailable(),
+            row.getAvailableUntil()),
+        CreatedAt.from(row.getCreatedAt()),
+        row.getUpdatedAt(),
+        row.getDeletedAt());
+  }
+
   default Demo toDomain(DemoJpa value) {
     return Demo.reconstitute(
         DemoId.from(value.getId()),
         DemoName.from(value.getName()),
         DemoReference.from(value.getReference()),
         DemoDescription.from(value.getDescription()));
+  }
+
+  /** Domain money to the JavaMoney type the {@link MoneyConverter} stores. */
+  default MonetaryAmount toMonetaryAmount(Money money) {
+    return money == null
+        ? null
+        : Monetary.getDefaultAmountFactory()
+            .setCurrency(money.currency().name())
+            .setNumber(money.amount())
+            .create();
+  }
+
+  /**
+   * A stored amount back to domain money, which re-applies the supported currencies and their
+   * decimals; an unsupported or malformed stored value fails instead of loading.
+   */
+  default Money toMoney(MonetaryAmount amount) {
+    return amount == null
+        ? null
+        : Money.of(
+            amount.getNumber().numberValueExact(BigDecimal.class),
+            Currency.from(amount.getCurrency().getCurrencyCode()));
+  }
+
+  default JpaPhoneNumber toJpaPhoneNumber(PhoneNumber phone) {
+    return phone == null ? null : new JpaPhoneNumber(phone.countryCode(), phone.nationalNumber());
+  }
+
+  /** The domain re-checks the stored parts, as for every other value object read back. */
+  default PhoneNumber toPhoneNumber(JpaPhoneNumber phone) {
+    return phone == null ? null : PhoneNumber.of(phone.countryCode(), phone.number());
   }
 
   default Point toPoint(GeoPoint value) {

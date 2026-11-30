@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+	xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+	<changeSet id="PXG-016:2" author="Jemil-Dilan">
+		<comment>Money and phone numbers are stored as text written by the JPA
+			converters: an amount is "CUR;amount" (MoneyConverter, e.g.
+			"XAF;3100") and a phone is "countryCode;number"
+			(PhoneNumberConverter, e.g. "237;699001001"). Existing amounts are
+			XAF, the pilot currency, and existing phones are E.164 +237
+			numbers.
+			The checks keep the database honest about the format
+			the converters
+			parse back.</comment>
+
+		<sql splitStatements="false">ALTER TABLE t_vendor_brands DROP CONSTRAINT
+			ck_vendor_brands_prices_positive</sql>
+		<sql splitStatements="false">ALTER TABLE t_vendor_brands
+			ALTER COLUMN
+			c_price_with_exchange TYPE varchar(32)
+			USING 'XAF;' ||
+			c_price_with_exchange,
+			ALTER COLUMN c_price_without_exchange TYPE
+			varchar(32)
+			USING 'XAF;' || c_price_without_exchange</sql>
+		<sql splitStatements="false">ALTER TABLE t_vendor_brands ADD CONSTRAINT
+			ck_vendor_brands_prices_format CHECK (
+			c_price_with_exchange ~
+			'^[A-Z]{3};[0-9]+(\.[0-9]{1,2})?$'
+			AND c_price_without_exchange ~
+			'^[A-Z]{3};[0-9]+(\.[0-9]{1,2})?$')</sql>
+		<sql splitStatements="false">ALTER TABLE t_vendor_brands ADD CONSTRAINT
+			ck_vendor_brands_prices_positive CHECK (
+			CASE WHEN
+			c_price_with_exchange ~ '^[A-Z]{3};[0-9]+(\.[0-9]{1,2})?$'
+			AND
+			c_price_without_exchange ~ '^[A-Z]{3};[0-9]+(\.[0-9]{1,2})?$'
+			THEN
+			split_part(c_price_with_exchange, ';', 2)::numeric &gt; 0
+			AND
+			split_part(c_price_without_exchange, ';', 2)::numeric &gt; 0
+			ELSE
+			false END)</sql>
+		<sql splitStatements="false">ALTER TABLE t_vendor_brands ADD CONSTRAINT
+			ck_vendor_brands_prices_same_currency CHECK (
+			split_part(c_price_with_exchange, ';', 1)
+			=
+			split_part(c_price_without_exchange, ';', 1))</sql>
+
+		<sql splitStatements="false">ALTER TABLE t_vendors
+			ALTER COLUMN
+			c_delivery_fee_amount TYPE varchar(32)
+			USING CASE WHEN
+			c_delivery_fee_amount IS NULL THEN NULL
+			ELSE 'XAF;' ||
+			c_delivery_fee_amount END</sql>
+		<sql splitStatements="false">ALTER TABLE t_vendors ADD CONSTRAINT
+			ck_vendors_delivery_fee_format CHECK (c_delivery_fee_amount IS NULL
+			OR c_delivery_fee_amount ~ '^[A-Z]{3};[0-9]+(\.[0-9]{1,2})?$')</sql>
+
+		<sql splitStatements="false">UPDATE t_vendors SET c_phone = '237;' ||
+			substring(c_phone FROM 5)
+			WHERE c_phone LIKE '+237%'</sql>
+		<sql splitStatements="false">ALTER TABLE t_vendors ADD CONSTRAINT
+			ck_vendors_phone_format
+			CHECK (c_phone ~ '^[0-9]{1,3};[0-9]{4,14}$')</sql>
+
+		<rollback>
+			<sql splitStatements="false">ALTER TABLE t_vendors DROP CONSTRAINT
+				ck_vendors_phone_format</sql>
+			<sql splitStatements="false">UPDATE t_vendors SET c_phone = '+' ||
+				replace(c_phone, ';', '')</sql>
+			<sql splitStatements="false">ALTER TABLE t_vendors DROP CONSTRAINT
+				ck_vendors_delivery_fee_format</sql>
+			<sql splitStatements="false">ALTER TABLE t_vendors
+				ALTER COLUMN
+				c_delivery_fee_amount TYPE integer
+				USING
+				split_part(c_delivery_fee_amount, ';', 2)::numeric::integer</sql>
+			<sql splitStatements="false">ALTER TABLE t_vendor_brands
+				DROP CONSTRAINT
+				ck_vendor_brands_prices_same_currency,
+				DROP CONSTRAINT
+				ck_vendor_brands_prices_positive,
+				DROP CONSTRAINT
+				ck_vendor_brands_prices_format</sql>
+			<sql splitStatements="false">ALTER TABLE t_vendor_brands
+				ALTER COLUMN
+				c_price_with_exchange TYPE integer
+				USING
+				split_part(c_price_with_exchange, ';', 2)::numeric::integer,
+				ALTER
+				COLUMN c_price_without_exchange TYPE integer
+				USING
+				split_part(c_price_without_exchange, ';', 2)::numeric::integer</sql>
+			<sql splitStatements="false">ALTER TABLE t_vendor_brands ADD CONSTRAINT
+				ck_vendor_brands_prices_positive CHECK (c_price_with_exchange &gt; 0
+				AND c_price_without_exchange &gt; 0)</sql>
+		</rollback>
+	</changeSet>
+
+</databaseChangeLog>

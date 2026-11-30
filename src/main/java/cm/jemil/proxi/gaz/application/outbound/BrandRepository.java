@@ -5,8 +5,10 @@
 package cm.jemil.proxi.gaz.application.outbound;
 
 import cm.jemil.proxi.gaz.domain.brand.Brand;
+import cm.jemil.proxi.gaz.domain.brand.BrandId;
 import cm.jemil.proxi.gaz.domain.brand.BrandName;
 import java.util.List;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /** Persistence port for the brand reference catalogue. */
@@ -19,6 +21,8 @@ public interface BrandRepository {
    *     holds the same name ignoring case and spacing (e.g. a concurrent create)
    */
   void insert(Brand brand);
+
+  Optional<Brand> findById(BrandId id);
 
   /** Whether a brand with the same {@link BrandName#key()} exists. */
   boolean existsByName(BrandName name);

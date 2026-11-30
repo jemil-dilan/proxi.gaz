@@ -21,6 +21,34 @@ Feature: Admin vendor management
     When I set that vendor's active status to 'true'
     And the vendor active status is true
 
+  Scenario: The vendor's contact email is editable and must stay unique
+    Given I am connected with the scopes 'admin'
+    When I create a vendor with the following data
+      | email                   | name         | phone         | latitude | longitude | addressText | isStation | deliveryFeeType | deliveryFeeAmount |
+      | vendor-pxg@example.test | Email Vendor | +237699002040 | 4.0500   | 9.7000    | Akwa        | false     | FIXED           | 1000              |
+    Then the vendor user email is 'vendor-pxg@example.test'
+    When I get vendor by id using the created vendor id
+    Then the vendor detail response contains email 'vendor-pxg@example.test'
+    When I update that vendor with the following data
+      | email                       | name             | phone         | latitude | longitude | addressText | isStation | deliveryFeeType | deliveryFeeAmount |
+      | vendor-pxg-new@example.test | Email Vendor Hub | +237699002040 | 4.0500   | 9.7000    | Akwa        | false     | FIXED           | 1000              |
+    Then the vendor user email is 'vendor-pxg-new@example.test'
+    When I get vendor by id using the created vendor id
+    Then the vendor detail response contains email 'vendor-pxg-new@example.test'
+    When I try to update that vendor with the following data
+      | email                     | name          | phone         | latitude | longitude | addressText | isStation | deliveryFeeType | deliveryFeeAmount |
+      | pxg010-admin@example.test | Hijacked Name | +237699002040 | 4.0500   | 9.7000    | Akwa        | false     | FIXED           | 1000              |
+    Then The last request failed with the http status 'CONFLICT' and error code 'PROXIGAZ-409-005'
+    When I get vendor by id using the created vendor id
+    Then the vendor detail response contains name 'Email Vendor Hub'
+    And the vendor detail response contains email 'vendor-pxg-new@example.test'
+    When I update that vendor with the following data
+      | name                 | phone         | latitude | longitude | addressText | isStation | deliveryFeeType | deliveryFeeAmount |
+      | Email Vendor Cleared | +237699002040 | 4.0500   | 9.7000    | Akwa        | false     | FIXED           | 1000              |
+    Then the vendor user has no email
+    When I get vendor by id using the created vendor id
+    Then the vendor detail response contains no email
+
   Scenario: Invalid vendor data is rejected
     Given I am connected with the scopes 'admin'
     When I try to create a vendor with the following data

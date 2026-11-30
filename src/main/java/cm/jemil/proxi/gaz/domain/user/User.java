@@ -71,6 +71,11 @@ public final class User {
     return Optional.ofNullable(email);
   }
 
+  /** Replaces the contact email; {@code null} clears it. */
+  public void changeEmail(@Nullable Email email) {
+    this.email = email;
+  }
+
   public CreatedAt createdAt() {
     return createdAt;
   }

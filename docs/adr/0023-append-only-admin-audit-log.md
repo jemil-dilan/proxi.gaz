@@ -18,4 +18,4 @@ An admin with audit entries cannot be deleted (foreign key). Each new admin writ
 
 ## Implementation state
 
-**Done** — PXG-061 (vendor actions). PXG-064 added the first non-vendor target: `BRAND` with `BRAND_CREATED` (metadata `isActive`). The audit-log response lists actions and target types as extensible values (ADR 0024 amendment), so new ones are not contract breaks.
+**Done** — PXG-061 (vendor actions). PXG-064 added the first non-vendor target: `BRAND` with `BRAND_CREATED` (metadata `isActive`). PXG-016 added `VENDOR_BRAND` with `VENDOR_BRAND_ADDED/UPDATED/REMOVED`; its metadata carries `vendorId`, the brand id and size, and the previous and new prices — prices are business data, not personal data, so their values are kept for traceability (US-1.2.1 AC3). Entries target the offer id, so filtering by `targetType=VENDOR` does not list offer changes. The audit-log response lists actions and target types as extensible values (ADR 0024 amendment), so new ones are not contract breaks.

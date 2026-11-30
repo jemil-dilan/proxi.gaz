@@ -20,9 +20,12 @@ public class SeedDataSteps implements En {
           List<SeedVendor> actual =
               jdbcTemplate.query(
                   """
-                  SELECT c_name, c_phone, ST_Y(c_location::geometry) AS latitude,
+                  SELECT c_name, '+' || replace(c_phone, ';', '') AS c_phone,
+                    ST_Y(c_location::geometry) AS latitude,
                     ST_X(c_location::geometry) AS longitude, c_address_text, c_is_station,
-                    c_delivery_fee_type, c_delivery_fee_amount, c_is_active
+                    c_delivery_fee_type,
+                    split_part(c_delivery_fee_amount, ';', 2)::numeric AS c_delivery_fee_amount,
+                    c_is_active
                   FROM t_vendors
                   WHERE c_id::text LIKE '01100000-%'
                     AND ST_X(c_location::geometry) BETWEEN 9.68 AND 9.75

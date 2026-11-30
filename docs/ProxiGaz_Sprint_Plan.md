@@ -273,7 +273,7 @@ Acceptance criteria
 | ID | Status | Task | Details | Est. |
 |---|---|---|---|---|
 | PXG-064 | ✅ | Brand reference table | see below | M |
-| PXG-016 | ⬜ | CRUD VendorBrand (admin) | see below | L |
+| PXG-016 | ✅ | CRUD VendorBrand (admin) | see below | L |
 | PXG-065 | ⬜ | Vendor self-service availability | see below | M |
 | PXG-017 | ⬜ | Availability computation | see below | M |
 | PXG-018 | ⛔ | Auto-expire job | Removed: availability is query-time truth; no job | — |
@@ -283,7 +283,7 @@ Acceptance criteria
 - Migration `t_brands(id, name, is_active)` with unique `lower(name)`; seed from the brands collected in the manual test/vendor interviews; `GET /admin/brands`, `POST /admin/brands` (admin only).
 - Tests: I unique constraint case-insensitivity; E create/list.
 
-**PXG-016 ⬜ CRUD VendorBrand (admin)** (L)
+**PXG-016 ✅ CRUD VendorBrand (admin)** (L) — *done 2026-11-25: removal is a soft delete (`c_deleted_at`, partial unique index on current offers); an unknown or inactive brand → `422-001`; duplicate brand+size → `409-004`; other vendor's or removed offer → `404-003`; an admin switching an offer on must send `availableUntil` (the end-of-day default is PXG-065's)*
 - Migration `t_vendor_brands` (Analysis §4.3). Endpoints under `/admin/vendors/{vendorId}/brands`: `POST`, `GET` (list), `PUT /{brandLinkId}`, `DELETE /{brandLinkId}` (soft: sets unavailable and hides from nearby; keeps history).
 - DTO: `brandId`, `sizeKg` (decimal, e.g. 6, 12.5), `priceWithExchange`, `priceWithoutExchange`, `isAvailable`, `availableUntil` (UTC, must be in the future when `isAvailable=true`). Soft warning (not error) in the response if `priceWithoutExchange ≤ priceWithExchange`.
 - Audit entries via PXG-061; vendor must exist (404) — inactive vendors may still be edited.
