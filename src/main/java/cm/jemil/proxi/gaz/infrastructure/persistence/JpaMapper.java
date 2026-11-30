@@ -100,6 +100,7 @@ interface JpaMapper {
   @Mapping(target = "deliveryFeeType", source = "deliveryFeeType.value")
   @Mapping(target = "deliveryFeeAmount", source = "deliveryFeeAmount")
   @Mapping(target = "active", source = "active")
+  @Mapping(target = "openNow", source = "openNow")
   @Mapping(target = "updatedAt", expression = "java(java.time.Instant.now())")
   VendorJpa toJpa(Vendor vendor);
 
@@ -114,22 +115,26 @@ interface JpaMapper {
   @Mapping(target = "deliveryFeeType", source = "deliveryFeeType.value")
   @Mapping(target = "deliveryFeeAmount", source = "deliveryFeeAmount")
   @Mapping(target = "active", source = "active")
+  @Mapping(target = "openNow", source = "openNow")
   @Mapping(target = "updatedAt", expression = "java(java.time.Instant.now())")
   void fromDomain(Vendor vendor, @MappingTarget VendorJpa target);
 
   default Vendor toDomain(VendorJpa entity) {
     Point location = entity.getLocation();
-    return Vendor.reconstitute(
-        VendorId.from(entity.getId()),
-        UserId.from(entity.getUserId()),
-        VendorName.from(entity.getName()),
-        toPhoneNumber(entity.getPhone()),
-        GeoPoint.of(location.getY(), location.getX()),
-        AddressText.fromOptional(entity.getAddressText()).orElse(null),
-        entity.isStation(),
-        DeliveryFeeType.fromOptional(entity.getDeliveryFeeType()).orElse(null),
-        toMoney(entity.getDeliveryFeeAmount()),
-        entity.isActive());
+    var vendor =
+        Vendor.reconstitute(
+            VendorId.from(entity.getId()),
+            UserId.from(entity.getUserId()),
+            VendorName.from(entity.getName()),
+            toPhoneNumber(entity.getPhone()),
+            GeoPoint.of(location.getY(), location.getX()),
+            AddressText.fromOptional(entity.getAddressText()).orElse(null),
+            entity.isStation(),
+            DeliveryFeeType.fromOptional(entity.getDeliveryFeeType()).orElse(null),
+            toMoney(entity.getDeliveryFeeAmount()),
+            entity.isActive());
+    vendor.changeOpenStatus(entity.isOpenNow());
+    return vendor;
   }
 
   @BeanMapping(ignoreByDefault = true)

@@ -6,7 +6,6 @@
 #   vendor_local_number                     - 9 digits after +237 (Hurl would read "+237..." as a number)
 #
 # Still to come when their tasks land (spec order: ... -> set brand + availability -> public nearby -> quote):
-#   TODO PXG-065:     the vendor sets its own availability and open status
 #   TODO PXG-066:     find the vendor through the public nearby search
 #   TODO PXG-067:     request a quote
 
@@ -250,8 +249,9 @@ HTTP 200
 jsonpath "$.name" == "{{vendor_name}} Hub"
 
 
-# 8b. The vendor's offers (PXG-016): add the reference brand, reprice it, then remove it.
-#     The offer stays switched off: availability is the vendor's job (PXG-065).
+# 8b. The vendor's offers (PXG-016): the admin adds the reference brand switched off and
+#     reprices it; the vendor then switches it on and opens its shop (PXG-065); finally the
+#     admin removes the offer.
 POST {{base_url}}/admin/vendors/{{vendor_id}}/brands
 Authorization: Bearer {{admin_token}}
 Content-Type: application/json
@@ -331,6 +331,55 @@ HTTP 200
 jsonpath "$" count == 1
 jsonpath "$[0].id" == "{{vendor_brand_id}}"
 jsonpath "$[0].priceWithExchange.value" == 7000
+
+# 8c. Self-service (PXG-065): the vendor sees its offer, switches it on without an end (end of
+#     the day in Douala), and toggles its shop; the admin sees the result.
+GET {{base_url}}/vendor/brands
+Authorization: Bearer {{first_token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 1
+jsonpath "$[0].id" == "{{vendor_brand_id}}"
+jsonpath "$[0].isAvailable" == false
+
+PUT {{base_url}}/vendor/brands/{{vendor_brand_id}}/availability
+Authorization: Bearer {{first_token}}
+Content-Type: application/json
+{ "isAvailable": true }
+HTTP 204
+
+GET {{base_url}}/vendor/brands
+Authorization: Bearer {{first_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[0].isAvailable" == true
+jsonpath "$[0].availableUntil" matches "T23:00:00"
+jsonpath "$[0].priceWithExchange.value" == 7000
+jsonpath "$[0].priceWithExchange.currency" == "XAF"
+
+PUT {{base_url}}/vendor/open-status
+Authorization: Bearer {{first_token}}
+Content-Type: application/json
+{ "isOpenNow": true }
+HTTP 204
+
+GET {{base_url}}/vendor/session
+Authorization: Bearer {{first_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.isOpenNow" == true
+
+GET {{base_url}}/admin/vendors/{{vendor_id}}
+Authorization: Bearer {{admin_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.isOpenNow" == true
+
+PUT {{base_url}}/vendor/open-status
+Authorization: Bearer {{first_token}}
+Content-Type: application/json
+{ "isOpenNow": false }
+HTTP 204
 
 DELETE {{base_url}}/admin/vendors/{{vendor_id}}/brands/{{vendor_brand_id}}
 Authorization: Bearer {{admin_token}}

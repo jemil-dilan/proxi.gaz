@@ -18,12 +18,17 @@ import cm.jemil.proxi.gaz.application.outbound.VendorRepository;
 import cm.jemil.proxi.gaz.application.usecase.CreateVendorUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorByIdUseCase;
+import cm.jemil.proxi.gaz.application.usecase.GetVendorOffersUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RevokeVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RotateVendorSessionUseCase;
+import cm.jemil.proxi.gaz.application.usecase.SetOwnVendorBrandAvailabilityUseCase;
+import cm.jemil.proxi.gaz.application.usecase.SetVendorOpenStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetVendorStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorUseCase;
+import cm.jemil.proxi.gaz.application.views.VendorOfferView.VendorOfferView1;
 import cm.jemil.proxi.gaz.application.views.VendorView;
+import cm.jemil.proxi.gaz.config.VendorPrincipal;
 import cm.jemil.proxi.gaz.domain.shared.AddressText;
 import cm.jemil.proxi.gaz.domain.shared.GeoPoint;
 import cm.jemil.proxi.gaz.domain.shared.Money;
@@ -31,13 +36,20 @@ import cm.jemil.proxi.gaz.domain.shared.PhoneNumber;
 import cm.jemil.proxi.gaz.domain.shared.UserId;
 import cm.jemil.proxi.gaz.domain.user.InvalidAdminTokenException;
 import cm.jemil.proxi.gaz.domain.vendor.DeliveryFeeType;
+import cm.jemil.proxi.gaz.domain.vendor.InvalidVendorSessionException;
 import cm.jemil.proxi.gaz.domain.vendor.VendorId;
 import cm.jemil.proxi.gaz.domain.vendor.VendorName;
+import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferId;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandAvailabilityDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOnboardingResponseDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOpenStatusDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorPaginationDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorStatusUpdateDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorWriteDTO;
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -46,6 +58,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -62,6 +76,9 @@ class VendorControllerTest {
   @Mock private RevokeVendorSessionUseCase revokeVendorSessionUseCase;
   @Mock private VendorRepository vendorRepository;
   @Mock private GetVendorSessionUseCase getVendorSessionUseCase;
+  @Mock private GetVendorOffersUseCase getVendorOffersUseCase;
+  @Mock private SetOwnVendorBrandAvailabilityUseCase setOwnVendorBrandAvailabilityUseCase;
+  @Mock private SetVendorOpenStatusUseCase setVendorOpenStatusUseCase;
 
   @InjectMocks private VendorController controller;
 
@@ -237,5 +254,83 @@ class VendorControllerTest {
         .execute(
             argThat(
                 q -> q.isActive() == true && q.name() == null && q.sort().equals("createdAt,asc")));
+  }
+
+  // --- vendor self-service (PXG-065), formerly VendorSelfServiceControllerTest ---
+
+  private static final VendorId SESSION_VENDOR = VendorId.generate();
+
+  private static void authenticateVendor() {
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                new VendorPrincipal(SESSION_VENDOR.value()),
+                null,
+                List.of(new SimpleGrantedAuthority("vendor"))));
+  }
+
+  @Test
+  void listOwnVendorBrands_shouldListTheSessionVendorsOffers() {
+    authenticateVendor();
+    var view = mock(VendorOfferView1.class);
+    var dto = new VendorBrandDTO();
+    dto.setBrandName("Tradex");
+    when(getVendorOffersUseCase.execute(SESSION_VENDOR)).thenReturn(List.of(view));
+    when(restMapper.fromDomain(view)).thenReturn(dto);
+
+    var response = controller.listOwnVendorBrands();
+
+    assertThat(response.getBody()).extracting("brandName").containsExactly("Tradex");
+  }
+
+  @Test
+  void setOwnVendorBrandAvailability_shouldPassTheSessionVendorAndAMissingEndAsNull() {
+    authenticateVendor();
+    var id = VendorOfferId.generate();
+
+    var response =
+        controller.setOwnVendorBrandAvailability(id.value(), new VendorBrandAvailabilityDTO(true));
+
+    assertThat(response.getStatusCode().value()).isEqualTo(204);
+    verify(setOwnVendorBrandAvailabilityUseCase).execute(SESSION_VENDOR, id, true, null);
+  }
+
+  @Test
+  void setOwnVendorBrandAvailability_shouldReadAnExplicitEndAsUtc() {
+    authenticateVendor();
+    var id = VendorOfferId.generate();
+    var request = new VendorBrandAvailabilityDTO(true);
+    request.setAvailableUntil(LocalDateTime.parse("2026-11-25T23:00:00"));
+
+    controller.setOwnVendorBrandAvailability(id.value(), request);
+
+    verify(setOwnVendorBrandAvailabilityUseCase)
+        .execute(SESSION_VENDOR, id, true, Instant.parse("2026-11-25T23:00:00Z"));
+  }
+
+  @Test
+  void setVendorOpenStatus_shouldToggleTheSessionVendor() {
+    authenticateVendor();
+
+    var response = controller.setVendorOpenStatus(new VendorOpenStatusDTO(true));
+
+    assertThat(response.getStatusCode().value()).isEqualTo(204);
+    verify(setVendorOpenStatusUseCase).execute(SESSION_VENDOR, true);
+  }
+
+  @Test
+  void everySelfServiceOperation_shouldRefuseARequestWithoutAVendorSession() {
+    var openRequest = new VendorOpenStatusDTO(true);
+    var availabilityRequest = new VendorBrandAvailabilityDTO(true);
+    var offerId = UUID.randomUUID();
+
+    assertThatThrownBy(() -> controller.setVendorOpenStatus(openRequest))
+        .isInstanceOf(InvalidVendorSessionException.class);
+    assertThatThrownBy(controller::listOwnVendorBrands)
+        .isInstanceOf(InvalidVendorSessionException.class);
+    assertThatThrownBy(() -> controller.setOwnVendorBrandAvailability(offerId, availabilityRequest))
+        .isInstanceOf(InvalidVendorSessionException.class);
+    verifyNoInteractions(
+        setVendorOpenStatusUseCase, getVendorOffersUseCase, setOwnVendorBrandAvailabilityUseCase);
   }
 }

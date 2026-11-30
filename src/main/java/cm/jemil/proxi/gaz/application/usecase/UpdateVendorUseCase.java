@@ -63,6 +63,7 @@ public class UpdateVendorUseCase {
             userRepository.update(user);
           }
 
+          updatedVendor.changeOpenStatus(vendor.isOpenNow());
           repository.update(updatedVendor);
 
           var changedFields = new ArrayList<>(vendor.profileChangesTo(updatedVendor));

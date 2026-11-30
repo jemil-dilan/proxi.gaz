@@ -51,6 +51,12 @@ public record OfferTerms(
     }
   }
 
+  /** The same terms with another availability; brand, size and prices are kept. */
+  public OfferTerms withAvailability(boolean isAvailable, @Nullable Instant until) {
+    return new OfferTerms(
+        brandId, size, priceWithExchange, priceWithoutExchange, isAvailable, until);
+  }
+
   public List<OfferWarning> warnings() {
     return warningsFor(priceWithExchange, priceWithoutExchange);
   }

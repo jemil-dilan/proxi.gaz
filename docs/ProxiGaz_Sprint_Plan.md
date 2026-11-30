@@ -274,7 +274,7 @@ Acceptance criteria
 |---|---|---|---|---|
 | PXG-064 | ✅ | Brand reference table | see below | M |
 | PXG-016 | ✅ | CRUD VendorBrand (admin) | see below | L |
-| PXG-065 | ⬜ | Vendor self-service availability | see below | M |
+| PXG-065 | ✅ | Vendor self-service availability | see below | M |
 | PXG-017 | ⬜ | Availability computation | see below | M |
 | PXG-018 | ⛔ | Auto-expire job | Removed: availability is query-time truth; no job | — |
 | PXG-019 | ➡️ | Reliability score | **Moved to Sprint 3, Epic 3.2** (needs order data) | — |
@@ -289,7 +289,7 @@ Acceptance criteria
 - Audit entries via PXG-061; vendor must exist (404) — inactive vendors may still be edited.
 - Tests: U price validation; I unique key; E 404/409/422 cases.
 
-**PXG-065 ⬜ Vendor self-service availability & open status** (M)
+**PXG-065 ✅ Vendor self-service availability & open status** (M) — *done 2026-11-25: vendor actions go to `t_vendor_activity_log` (ADR 0026), not the admin audit log; every call is recorded, re-confirmations included; the open toggle is the vendor's only (admins read it); inactive vendors get `403-002` from the session filter*
 - Add `is_open_now boolean default false` to `t_vendors` (D12) and expose it in `VendorDTO`.
 - Vendor endpoints (vendorSessionAuth): `GET /vendor/brands`, `PUT /vendor/brands/{linkId}/availability {isAvailable, availableUntil?}`, `PUT /vendor/open-status {isOpenNow}`. A vendor can only touch its own rows (ownership check from the token, never from the body).
 - Every change writes an audit/event row (`VENDOR_AVAILABILITY_CHANGED`) for later KPI work (how often vendors keep data fresh).

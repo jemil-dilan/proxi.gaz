@@ -360,6 +360,7 @@ interface RestMapper {
   @Mapping(target = "vendorId", source = "vendorId")
   @Mapping(target = "name", source = "name.value")
   @Mapping(target = "isActive", constant = "true")
+  @Mapping(target = "isOpenNow", source = "openNow")
   VendorSessionIdentityDTO fromDomain(GetVendorSessionUseCase.Response response);
 
   @BeanMapping(ignoreByDefault = true)
@@ -368,6 +369,7 @@ interface RestMapper {
   @Mapping(target = "deliveryFeeAmount", source = "deliveryFeeAmount")
   @Mapping(target = "deliveryFeeType", source = "deliveryFeeType")
   @Mapping(target = "isActive", source = "isActive")
+  @Mapping(target = "isOpenNow", source = "isOpenNow")
   @Mapping(target = "isStation", source = "isStation")
   @Mapping(
       target = "latitude",

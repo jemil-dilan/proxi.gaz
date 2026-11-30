@@ -19,8 +19,8 @@ import lombok.Setter;
 import lombok.experimental.FieldNameConstants;
 
 /**
- * Row of {@code t_vendor_brands}. {@code c_is_open_now} is deliberately unmapped: it moves to
- * {@code t_vendors} in PXG-065 (ADR 0012) and keeps its column default meanwhile.
+ * Row of {@code t_vendor_brands}. "Open now" is not an offer setting: it lives on {@code t_vendors}
+ * since PXG-065 (ADR 0012).
  */
 @SuppressWarnings("JpaDataSourceORMInspection")
 @Getter

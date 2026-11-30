@@ -16,6 +16,7 @@ import cm.jemil.proxi.gaz.application.outbound.RateLimiter;
 import cm.jemil.proxi.gaz.application.outbound.ReferenceGenerator;
 import cm.jemil.proxi.gaz.application.outbound.UnitOfWork;
 import cm.jemil.proxi.gaz.application.outbound.UserRepository;
+import cm.jemil.proxi.gaz.application.outbound.VendorActivityLogPort;
 import cm.jemil.proxi.gaz.application.outbound.VendorOfferRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorOnboardingRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorRepository;
@@ -39,6 +40,8 @@ import cm.jemil.proxi.gaz.application.usecase.LoginAdminUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RemoveVendorOfferUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RevokeVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RotateVendorSessionUseCase;
+import cm.jemil.proxi.gaz.application.usecase.SetOwnVendorBrandAvailabilityUseCase;
+import cm.jemil.proxi.gaz.application.usecase.SetVendorOpenStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetVendorStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorOfferUseCase;
@@ -143,6 +146,25 @@ public class ProxiGazBeans {
   public GetVendorOffersUseCase getVendorOffersUseCase(
       VendorRepository vendorRepository, VendorOfferRepository vendorOfferRepository) {
     return new GetVendorOffersUseCase(vendorRepository, vendorOfferRepository);
+  }
+
+  @Bean
+  public SetOwnVendorBrandAvailabilityUseCase setOwnVendorBrandAvailabilityUseCase(
+      VendorOfferRepository vendorOfferRepository,
+      VendorActivityLogPort activityLog,
+      UnitOfWork unitOfWork,
+      Clock clock) {
+    return new SetOwnVendorBrandAvailabilityUseCase(
+        vendorOfferRepository, activityLog, unitOfWork, clock);
+  }
+
+  @Bean
+  public SetVendorOpenStatusUseCase setVendorOpenStatusUseCase(
+      VendorRepository vendorRepository,
+      VendorActivityLogPort activityLog,
+      UnitOfWork unitOfWork,
+      Clock clock) {
+    return new SetVendorOpenStatusUseCase(vendorRepository, activityLog, unitOfWork, clock);
   }
 
   @Bean

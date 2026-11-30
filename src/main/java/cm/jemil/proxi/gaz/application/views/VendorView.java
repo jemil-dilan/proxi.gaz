@@ -33,6 +33,8 @@ public interface VendorView {
 
     boolean getIsActive();
 
+    boolean getIsOpenNow();
+
     Instant getCreatedAt();
 
     Instant getUpdatedAt();
