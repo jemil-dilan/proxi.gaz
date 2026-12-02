@@ -275,7 +275,7 @@ Acceptance criteria
 | PXG-064 | ✅ | Brand reference table | see below | M |
 | PXG-016 | ✅ | CRUD VendorBrand (admin) | see below | L |
 | PXG-065 | ✅ | Vendor self-service availability | see below | M |
-| PXG-017 | ⬜ | Availability computation | see below | M |
+| PXG-017 | ✅ | Availability computation | see below | M |
 | PXG-018 | ⛔ | Auto-expire job | Removed: availability is query-time truth; no job | — |
 | PXG-019 | ➡️ | Reliability score | **Moved to Sprint 3, Epic 3.2** (needs order data) | — |
 
@@ -295,7 +295,7 @@ Acceptance criteria
 - Every change writes an audit/event row (`VENDOR_AVAILABILITY_CHANGED`) for later KPI work (how often vendors keep data fresh).
 - Tests: E happy path; E cross-vendor access → 404; U default `availableUntil`; E inactive vendor → 403.
 
-**PXG-017 ⬜ Availability computation** (M)
+**PXG-017 ✅ Availability computation** (M) — *done 2026-11-25: `Availability` moved to `domain.vendoroffer` (avoids a package cycle); the truth table is 8 flag combinations × 4 positions of `availableUntil` (none, before, equal, after); the SQL twin also excludes removed offers; a deactivated catalogue brand does not affect the rule (owner decision)*
 - Pure function in `domain/`: `isCurrentlyAvailable(vendor, brand, now)` = `vendor.isActive ∧ vendor.isOpenNow ∧ brand.isAvailable ∧ brand.availableUntil > now`. A SQL twin used by the nearby query (PXG-020) receives `:now` as a parameter.
 - Tests: U truth table (16 flag combinations × before/equal/after boundary); I SQL twin returns the same answers as the domain function on the same fixtures (guards against divergence).
 
