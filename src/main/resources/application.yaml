@@ -31,6 +31,8 @@ proxigaz:
   search:
     radius-meters: "${PROXIGAZ_SEARCH_RADIUS_METERS:5000}"
     radius-max-meters: "${PROXIGAZ_SEARCH_RADIUS_MAX_METERS:15000}"
+  nearby:
+    rate-limit-per-minute: "${PROXIGAZ_NEARBY_RATE_LIMIT_PER_MINUTE:100}"
 springdoc:
   api-docs:
     enabled: false

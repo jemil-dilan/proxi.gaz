@@ -18,4 +18,4 @@ Responses differ before and after acceptance; tests must check both.
 
 ## Implementation state
 
-Pending — PXG-066 (nearby), Sprint 2 (offers).
+Partly done — PXG-066: `GET /vendors/nearby` maps an explicit field list without any phone number (a unit test and an e2e test check the JSON), and exposes no ids beyond the vendor and brand-link ids. Pending — Sprint 2 (offers).

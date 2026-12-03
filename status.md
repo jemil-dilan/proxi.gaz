@@ -1,6 +1,6 @@
 # ProxiGaz — Project Status
 
-Last updated: 2026-11-25 by `working/PXG-021` (PXG-021 complete: configurable search radius and `GET /admin/settings`; stacked on `working/PXG-020`)
+Last updated: 2026-11-25 by `working/PXG-066` (PXG-066 complete: public nearby endpoint; stacked on `working/PXG-021`)
 
 ## Gates
 
@@ -35,7 +35,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 | VEN-03   | Admin creates long-lived VendorSession                  | Implemented | Yes (CI green, user-confirmed) | Yes (CI green, user-confirmed) | Rotation replaces the prior session; revocation removes active token record; PXG-061 audited (no token in metadata) |
 | VEN-04   | CRUD VendorBrand (prices with/without exchange)         | Yes         | Yes         | Yes        | PXG-064 brand catalogue + PXG-016 `/admin/vendors/{id}/brands` (add, list, replace, soft delete; audited) |
 | VEN-05   | Availability rule (`is_active AND is_open_now AND is_available AND available_until > :now`) | Implemented | Yes | No (no API reads it yet) | PXG-017: `Availability` + SQL twin `AvailabilitySql`, kept equal by a data test; nearby (PXG-020) and quote (PXG-067) will use it |
-| GEO-01   | Nearby vendors (ST_DWithin + distance sort)             | Partial     | Yes         | No         | PXG-020: `PostgisGeoQueryAdapter` (radius inclusive, distance then id, availability rule via `AvailabilitySql`, GIST-served); public endpoint PXG-066, radius config PXG-021 |
+| GEO-01   | Nearby vendors (ST_DWithin + distance sort)             | Implemented | Yes         | Yes        | PXG-020 query + PXG-021 radius + PXG-066 public `GET /vendors/nearby` (brand name, size, radius cap, 30 vendors, no phone, 100/min/IP) |
 | ORD-01   | Create order + first OrderOffer + tracking_token + code | No          | No          | No         | Max 2 active + rate limit by IP/device |
 | ORD-02   | Vendor accepts / refuses offer                          | No          | No          | No         |       |
 | ORD-03   | Offer expiry + fallback (max 3 attempts)                | No          | No          | No         | **Open decision on price rule** |
@@ -86,6 +86,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 | PXG-017 | Availability computation | Done on `working/PXG-017` (stacked on PXG-065): one rule in `domain.vendoroffer.Availability`, SQL twin `AvailabilitySql` with `:now`, 32-case truth table shared by the unit test and the twin data test |
 | PXG-020 | Nearby vendors query | Done on `working/PXG-020` (stacked on PXG-017): `GeoQueryPort.findNearby(NearbySearch, now)`, PostGIS adapter (two steps, limit on vendors, no phone in the result), in-memory adapter removed |
 | PXG-021 | Configurable search radius | Done on `working/PXG-021` (stacked on PXG-020): `PROXIGAZ_SEARCH_RADIUS_METERS`/`_MAX_METERS` (5 000/15 000), `SearchRadiusPolicy` (default, cap, fail-fast config), `GET /admin/settings` |
+| PXG-066 | Public nearby endpoint | Done on `working/PXG-066` (stacked on PXG-021): `GET /vendors/nearby` (public, Cameroon box, brand by name, `radiusMeters` returned, no-store, 429 per IP), idle rate-limit buckets evicted, `local` demo offers seeded |
 | PXG-062 | Documentation reconciliation & ADRs | Done on `working/PXG-062`; 25 ADRs, gates G1/G2, Cadrage v1.4 baseline, deployment docs aligned with Jib. Awaiting PR |
 
 ## Architecture Updates
@@ -183,5 +184,5 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 1. Open and merge the `working/PXG-062` PR (PXG-061 merged in #31). The follow-up branch `chore/error-registry` (Qodana fixes, registry trim, registry parity test) should be reviewed and merged separately.
 2. Choose and provision a staging environment (requirements in `docs/RELEASE_AND_DEPLOYMENT.md` → Pilot deployment). Without it, no sprint release can be completed under the release policy, and PXG-063's runner has nothing to run against.
 3. When staging exists: add the `PROXIGAZ_SCENARIO_ADMIN_*` secrets to the GitHub `staging` environment and run `API scenarios (remote)` to close PXG-063.
-4. Merge `working/PXG-016`, `working/PXG-065`, `working/PXG-017`, `working/PXG-020`, then `working/PXG-021` (stacked, in that order). Continue Epic 1.3: PXG-066 (public nearby endpoint using `SearchRadiusPolicy` and returning the applied radius; decide the public brand filter: catalogue id + public `GET /brands`, or name; seed open vendors with offers locally; e2e "changing config changes results" from PXG-021), then PXG-067 (quote).
+4. Merge the stacked branches in order: `working/PXG-016`, `-065`, `-017`, `-020`, `-021`, `-066`. Then PXG-067 (quote), the last Sprint 1 task before the exit criteria (staging run, contract C1).
 5. Complete Epic 1.2+ ( PXG-017, PXG-020/021, PXG-066/067).

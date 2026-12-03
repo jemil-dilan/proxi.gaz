@@ -20,4 +20,7 @@ public interface Configurations {
   int searchRadiusMeters();
 
   int searchRadiusMaxMeters();
+
+  /** Public nearby searches allowed per client IP and minute. */
+  int nearbyRateLimitPerMinute();
 }

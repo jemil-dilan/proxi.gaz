@@ -4,21 +4,14 @@
  */
 package cm.jemil.proxi.gaz.domain.user;
 
-import cm.jemil.proxi.gaz.domain.DomainException;
-import cm.jemil.proxi.gaz.domain.ErrorCodes;
+import cm.jemil.proxi.gaz.domain.RateLimitedException;
 
 /** Exception thrown when too many login attempts are made. */
-public class TooManyLoginAttemptsException extends DomainException {
-  private final int retryAfterSeconds;
+public class TooManyLoginAttemptsException extends RateLimitedException {
 
   public TooManyLoginAttemptsException(int retryAfterSeconds) {
     super(
-        ErrorCodes.PROXIGAZ_429_001,
+        retryAfterSeconds,
         "Too many login attempts. Retry after " + retryAfterSeconds + " seconds.");
-    this.retryAfterSeconds = retryAfterSeconds;
-  }
-
-  public int getRetryAfterSeconds() {
-    return retryAfterSeconds;
   }
 }

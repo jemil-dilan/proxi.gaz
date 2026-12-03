@@ -323,7 +323,7 @@ Acceptance criteria
 |---|---|---|---|---|
 | PXG-020 | ✅ | Nearby query | see below | L |
 | PXG-021 | ✅ | Configurable radius | see below | S |
-| PXG-066 | ⬜ | Public nearby endpoint | see below | M |
+| PXG-066 | ✅ | Public nearby endpoint | see below | M |
 | PXG-067 | ⬜ | Quote endpoint | see below | M |
 
 **PXG-020 ✅ Nearby vendors query (`GeoQueryPort`)** (L) — *done 2026-11-25: `findNearby(NearbySearch, now)` in two steps (nearest vendors with a matching sellable offer, limit on vendors; then their offers); brand filter by catalogue id; the in-memory adapter was removed instead of kept (owner preference: mock ports in use case tests); the index test disables sequential scans for its statement and uses 1 000 vendors that all sell*
@@ -335,7 +335,7 @@ Acceptance criteria
 - Read `SEARCH_RADIUS_METERS` and `SEARCH_RADIUS_MAX_METERS` from config (D20); read-only `GET /admin/settings` returns effective values (no secrets).
 - Tests: U capping logic; E changing config changes results.
 
-**PXG-066 ⬜ Public nearby endpoint** (M)
+**PXG-066 ✅ Public nearby endpoint** (M) — *done 2026-11-25: the response is an object (`radiusMeters` + `vendors`, AC2 needs the applied radius); `brand` is a name matched regardless of case and spacing (unknown or inactive → empty result; no catalogue ids are public, AC4); rate limit 100/min/IP as in AC5 (the 30/min below was too tight behind carrier NAT), configurable; no vendor coordinates yet (additive later); the `local` seed now has open demo vendors with offers*
 - `GET /vendors/nearby` (`security: []`) → `NearbyVendorDTO[]`: `vendorId`, `name`, `addressText`, `isStation`, `distanceMeters`, `deliveryFeeType`, `deliveryFeeAmount`, `brands[{brandLinkId, brandName, sizeKg, priceWithExchange, priceWithoutExchange}]`, `ratingAverage`/`ratingCount` (null/0 until Sprint 3). Response limited to 30 vendors; `Cache-Control: no-store`.
 - Rate limiter (30 req/min/IP) via `RateLimiter`; validation of coordinates.
 - Tests: E all ACs above; E response contains no phone field (schema assertion).

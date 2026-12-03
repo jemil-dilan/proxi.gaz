@@ -59,26 +59,20 @@ public class VendorOfferSteps implements En {
 
     Given(
         "a vendor {string} with phone {string}",
-        (String name, String phone) -> {
-          var body =
-              Map.of(
-                  "name",
-                  name,
-                  "phone",
-                  phone(phone),
-                  "latitude",
-                  4.0483,
-                  "longitude",
-                  9.7048,
-                  "addressText",
-                  "PXG-016 e2e address",
-                  "isStation",
-                  false);
-          var response = authorized(httpClient).body(body).post("/admin/vendors");
-          assertThat(response.statusCode()).as(response.asString()).isEqualTo(201);
-          var vendorId = UUID.fromString(response.jsonPath().getString("vendorId"));
-          httpClient.setLastVendorId(vendorId);
-          vendorTokens.put(vendorId, response.jsonPath().getString("sessionToken"));
+        (String name, String phone) -> createVendor(httpClient, name, phone, 4.0483, 9.7048));
+
+    Given(
+        "a vendor {string} with phone {string} at {double}, {double}",
+        (String name, String phone, Double latitude, Double longitude) ->
+            createVendor(httpClient, name, phone, latitude, longitude));
+
+    Given(
+        "that vendor opens its shop",
+        () -> {
+          var admin = httpClient.authorizationHeader();
+          httpClient.setAccessToken(vendorTokens.get(httpClient.getLastVendorId()));
+          setOpenStatus(httpClient, true, 204);
+          httpClient.setAccessToken(admin.substring("Bearer ".length()));
         });
 
     Given("I am not connected", httpClient::clearAccessToken);
@@ -307,6 +301,29 @@ public class VendorOfferSteps implements En {
           assertThat(actions.reversed())
               .containsExactlyElementsOf(Arrays.asList(expected.split(", ")));
         });
+  }
+
+  private void createVendor(
+      HttpClient httpClient, String name, String phone, double latitude, double longitude) {
+    var body =
+        Map.of(
+            "name",
+            name,
+            "phone",
+            phone(phone),
+            "latitude",
+            latitude,
+            "longitude",
+            longitude,
+            "addressText",
+            "e2e address",
+            "isStation",
+            false);
+    var response = authorized(httpClient).body(body).post("/admin/vendors");
+    assertThat(response.statusCode()).as(response.asString()).isEqualTo(201);
+    var vendorId = UUID.fromString(response.jsonPath().getString("vendorId"));
+    httpClient.setLastVendorId(vendorId);
+    vendorTokens.put(vendorId, response.jsonPath().getString("sessionToken"));
   }
 
   /** "Brand size" labels of a 200 offer list, in response order. */

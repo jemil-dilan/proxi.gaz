@@ -24,6 +24,9 @@ public interface BrandRepository {
 
   Optional<Brand> findById(BrandId id);
 
+  /** The brand with the same {@link BrandName#key()}, active or not. */
+  Optional<Brand> findByName(BrandName name, @Nullable Boolean isActive);
+
   /** Whether a brand with the same {@link BrandName#key()} exists. */
   boolean existsByName(BrandName name);
 

@@ -405,6 +405,76 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/InternalServerError"
+  /vendors/nearby:
+    get:
+      tags:
+        - "Vendor"
+      summary: "Find open vendors with gas near me"
+      description: "Public. Returns at most 30 active, open vendors within the radius that have at least one offer sellable now and matching the filters, nearest first (ties by vendor id), each with its matching offers. Coordinates must be inside Cameroon. Without `radiusM` the configured default applies; a larger radius than the configured maximum is capped; the radius used is returned. Never contains vendor phone numbers. Rate limited per client IP."
+      operationId: "findNearbyVendors"
+      security: []
+      parameters:
+        - name: "lat"
+          in: "query"
+          required: true
+          schema:
+            type: "number"
+            format: "double"
+            minimum: 1.6
+            maximum: 13.1
+          description: "Client latitude, inside the Cameroon bounding box"
+        - name: "lng"
+          in: "query"
+          required: true
+          schema:
+            type: "number"
+            format: "double"
+            minimum: 8.4
+            maximum: 16.2
+          description: "Client longitude, inside the Cameroon bounding box"
+        - name: "brand"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            minLength: 1
+            maxLength: 64
+          description: "Brand name, matched regardless of case and spacing. An unknown or inactive brand gives an empty result."
+        - name: "sizeKg"
+          in: "query"
+          required: false
+          schema:
+            type: "number"
+            exclusiveMinimum: true
+            minimum: 0
+            maximum: 50
+          description: "Bottle size in kg"
+        - name: "radiusM"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 1
+          description: "Search radius in metres; capped at the configured maximum"
+      responses:
+        "200":
+          description: "Nearby vendors"
+          headers:
+            Cache-Control:
+              description: "Always `no-store`: availability changes minute to minute"
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NearbySearchResultDTO"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /admin/auth/login:
     post:
       tags:
@@ -1486,6 +1556,85 @@ components:
           type: "integer"
           format: "int32"
           description: "Largest radius a client may ask for; larger requests are capped (`PROXIGAZ_SEARCH_RADIUS_MAX_METERS`)"
+    NearbySearchResultDTO:
+      type: "object"
+      required:
+        - "radiusMeters"
+        - "vendors"
+      properties:
+        radiusMeters:
+          type: "integer"
+          format: "int32"
+          description: "Radius actually used: the requested one capped at the maximum, or the default"
+        vendors:
+          type: "array"
+          maxItems: 30
+          items:
+            $ref: "#/components/schemas/NearbyVendorDTO"
+    NearbyVendorDTO:
+      type: "object"
+      description: "A vendor as clients see it before ordering. No phone number (D16)."
+      required:
+        - "vendorId"
+        - "name"
+        - "isStation"
+        - "distanceMeters"
+        - "ratingCount"
+        - "brands"
+      properties:
+        vendorId:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+        addressText:
+          type: "string"
+          nullable: true
+        isStation:
+          type: "boolean"
+        distanceMeters:
+          type: "integer"
+          format: "int32"
+          description: "Distance from the client, rounded to the metre"
+        deliveryFeeType:
+          type: "string"
+          nullable: true
+        deliveryFeeAmount:
+          $ref: "#/components/schemas/MoneyDTO"
+        ratingAverage:
+          type: "number"
+          format: "double"
+          nullable: true
+          description: "Average client rating; null until reviews exist (Sprint 3)"
+        ratingCount:
+          type: "integer"
+          format: "int32"
+          description: "Number of client ratings; 0 until reviews exist (Sprint 3)"
+        brands:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/NearbyBrandOfferDTO"
+    NearbyBrandOfferDTO:
+      type: "object"
+      required:
+        - "brandLinkId"
+        - "brandName"
+        - "sizeKg"
+        - "priceWithExchange"
+        - "priceWithoutExchange"
+      properties:
+        brandLinkId:
+          type: "string"
+          format: "uuid"
+          description: "Id of the vendor's offer, used to ask for a quote or order"
+        brandName:
+          type: "string"
+        sizeKg:
+          type: "number"
+        priceWithExchange:
+          $ref: "#/components/schemas/MoneyDTO"
+        priceWithoutExchange:
+          $ref: "#/components/schemas/MoneyDTO"
     ProblemDTO:
       type: "object"
       description: "RFC 7807 Problem Details"

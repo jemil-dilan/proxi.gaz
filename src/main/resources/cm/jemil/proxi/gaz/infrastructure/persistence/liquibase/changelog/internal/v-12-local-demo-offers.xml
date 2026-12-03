@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+	xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+	<changeSet id="PXG-066:1" author="Jemil-Dilan"
+		context="@local">
+		<comment>Local development only: the five demo vendors are open and
+			sell two demo brands until far in the future, so GET
+			/vendors/nearby?lat=4.05&amp;lng=9.70 returns results. Never
+			loaded in
+			data_test, e2e, staging or production.</comment>
+		<insert tableName="t_brands">
+			<column name="c_id"
+				value="01100000-0000-0000-0000-000000000201" />
+			<column name="c_name" value="Demo Brand Blue" />
+		</insert>
+		<insert tableName="t_brands">
+			<column name="c_id"
+				value="01100000-0000-0000-0000-000000000202" />
+			<column name="c_name" value="Demo Brand Green" />
+		</insert>
+		<update tableName="t_vendors">
+			<column name="c_is_open_now" valueBoolean="true" />
+			<where>c_id IN ('01100000-0000-0000-0000-000000000101',
+				'01100000-0000-0000-0000-000000000102',
+				'01100000-0000-0000-0000-000000000103',
+				'01100000-0000-0000-0000-000000000104',
+				'01100000-0000-0000-0000-000000000105')</where>
+		</update>
+		<insert tableName="t_vendor_brands">
+			<column name="c_id"
+				value="01100000-0000-0000-0000-000000000301" />
+			<column name="c_vendor_id"
+				value="01100000-0000-0000-0000-000000000101" />
+			<column name="c_brand_id"
+				value="01100000-0000-0000-0000-000000000201" />
+			<column name="c_size_kg" valueNumeric="12.5" />
+			<column name="c_price_with_exchange" value="XAF;6500" />
+			<column name="c_price_without_exchange" value="XAF;25000" />
+			<column name="c_is_available" valueBoolean="true" />
+			<column name="c_available_until"
+				valueComputed="NOW() + INTERVAL '10 years'" />
+		</insert>
+		<insert tableName="t_vendor_brands">
+			<column name="c_id"
+				value="01100000-0000-0000-0000-000000000302" />
+			<column name="c_vendor_id"
+				value="01100000-0000-0000-0000-000000000101" />
+			<column name="c_brand_id"
+				value="01100000-0000-0000-0000-000000000202" />
+			<column name="c_size_kg" valueNumeric="6" />
+			<column name="c_price_with_exchange" value="XAF;3200" />
+			<column name="c_price_without_exchange" value="XAF;15000" />
+			<column name="c_is_available" valueBoolean="true" />
+			<column name="c_available_until"
+				valueComputed="NOW() + INTERVAL '10 years'" />
+		</insert>
+		<insert tableName="t_vendor_brands">
+			<column name="c_id"
+				value="01100000-0000-0000-0000-000000000303" />
+			<column name="c_vendor_id"
+				value="01100000-0000-0000-0000-000000000102" />
+			<column name="c_brand_id"
+				value="01100000-0000-0000-0000-000000000201" />
+			<column name="c_size_kg" valueNumeric="12.5" />
+			<column name="c_price_with_exchange" value="XAF;6500" />
+			<column name="c_price_without_exchange" value="XAF;25000" />
+			<column name="c_is_available" valueBoolean="true" />
+			<column name="c_available_until"
+				valueComputed="NOW() + INTERVAL '10 years'" />
+		</insert>
+		<insert tableName="t_vendor_brands">
+			<column name="c_id"
+				value="01100000-0000-0000-0000-000000000304" />
+			<column name="c_vendor_id"
+				value="01100000-0000-0000-0000-000000000102" />
+			<column name="c_brand_id"
+				value="01100000-0000-0000-0000-000000000202" />
+			<column name="c_size_kg" valueNumeric="6" />
+			<column name="c_price_with_exchange" value="XAF;3200" />
+			<column name="c_price_without_exchange" value="XAF;15000" />
+			<column name="c_is_available" valueBoolean="true" />
+			<column name="c_available_until"
+				valueComputed="NOW() + INTERVAL '10 years'" />
+		</insert>
+		<insert tableName="t_vendor_brands">
+			<column name="c_id"
+				value="01100000-0000-0000-0000-000000000305" />
+			<column name="c_vendor_id"
+				value="01100000-0000-0000-0000-000000000103" />
+			<column name="c_brand_id"
+				value="01100000-0000-0000-0000-000000000201" />
+			<column name="c_size_kg" valueNumeric="12.5" />
+			<column name="c_price_with_exchange" value="XAF;6500" />
+			<column name="c_price_without_exchange" value="XAF;25000" />
+			<column name="c_is_available" valueBoolean="true" />
+			<column name="c_available_until"
+				valueComputed="NOW() + INTERVAL '10 years'" />
+		</insert>
+		<insert tableName="t_vendor_brands">
+			<column name="c_id"
+				value="01100000-0000-0000-0000-000000000306" />
+			<column name="c_vendor_id"
+				value="01100000-0000-0000-0000-000000000103" />
+			<column name="c_brand_id"
+				value="01100000-0000-0000-0000-000000000202" />
+			<column name="c_size_kg" valueNumeric="6" />
+			<column name="c_price_with_exchange" value="XAF;3200" />
+			<column name="c_price_without_exchange" value="XAF;15000" />
+			<column name="c_is_available" valueBoolean="true" />
+			<column name="c_available_until"
+				valueComputed="NOW() + INTERVAL '10 years'" />
+		</insert>
+		<insert tableName="t_vendor_brands">
+			<column name="c_id"
+				value="01100000-0000-0000-0000-000000000307" />
+			<column name="c_vendor_id"
+				value="01100000-0000-0000-0000-000000000104" />
+			<column name="c_brand_id"
+				value="01100000-0000-0000-0000-000000000201" />
+			<column name="c_size_kg" valueNumeric="12.5" />
+			<column name="c_price_with_exchange" value="XAF;6500" />
+			<column name="c_price_without_exchange" value="XAF;25000" />
+			<column name="c_is_available" valueBoolean="true" />
+			<column name="c_available_until"
+				valueComputed="NOW() + INTERVAL '10 years'" />
+		</insert>
+		<insert tableName="t_vendor_brands">
+			<column name="c_id"
+				value="01100000-0000-0000-0000-000000000308" />
+			<column name="c_vendor_id"
+				value="01100000-0000-0000-0000-000000000104" />
+			<column name="c_brand_id"
+				value="01100000-0000-0000-0000-000000000202" />
+			<column name="c_size_kg" valueNumeric="6" />
+			<column name="c_price_with_exchange" value="XAF;3200" />
+			<column name="c_price_without_exchange" value="XAF;15000" />
+			<column name="c_is_available" valueBoolean="true" />
+			<column name="c_available_until"
+				valueComputed="NOW() + INTERVAL '10 years'" />
+		</insert>
+		<insert tableName="t_vendor_brands">
+			<column name="c_id"
+				value="01100000-0000-0000-0000-000000000309" />
+			<column name="c_vendor_id"
+				value="01100000-0000-0000-0000-000000000105" />
+			<column name="c_brand_id"
+				value="01100000-0000-0000-0000-000000000201" />
+			<column name="c_size_kg" valueNumeric="12.5" />
+			<column name="c_price_with_exchange" value="XAF;6500" />
+			<column name="c_price_without_exchange" value="XAF;25000" />
+			<column name="c_is_available" valueBoolean="true" />
+			<column name="c_available_until"
+				valueComputed="NOW() + INTERVAL '10 years'" />
+		</insert>
+	</changeSet>
+
+</databaseChangeLog>
