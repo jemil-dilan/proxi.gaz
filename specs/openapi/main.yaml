@@ -675,6 +675,28 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalServerError"
+  /admin/settings:
+    get:
+      tags:
+        - "User"
+      summary: "Read the effective settings"
+      description: "Returns the settings the server is running with. They come from environment configuration (ADR 0020) and change only with a restart. Never contains secrets."
+      operationId: "getSettings"
+      security:
+        - adminAuth: []
+      responses:
+        "200":
+          description: "Effective settings"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsDTO"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /admin/audit-log:
     get:
       tags:
@@ -1449,6 +1471,21 @@ components:
       properties:
         isOpenNow:
           type: "boolean"
+    SettingsDTO:
+      type: "object"
+      description: "Effective settings. New settings are added as fields when their features land."
+      required:
+        - "searchRadiusMeters"
+        - "searchRadiusMaxMeters"
+      properties:
+        searchRadiusMeters:
+          type: "integer"
+          format: "int32"
+          description: "Nearby search radius used when the client does not ask for one (`PROXIGAZ_SEARCH_RADIUS_METERS`)"
+        searchRadiusMaxMeters:
+          type: "integer"
+          format: "int32"
+          description: "Largest radius a client may ask for; larger requests are capped (`PROXIGAZ_SEARCH_RADIUS_MAX_METERS`)"
     ProblemDTO:
       type: "object"
       description: "RFC 7807 Problem Details"

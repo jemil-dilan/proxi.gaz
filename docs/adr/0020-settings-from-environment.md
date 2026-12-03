@@ -18,4 +18,4 @@ Changing a setting needs a restart.
 
 ## Implementation state
 
-Partly done — the `Configurations` port and `proxigaz.*` binding (PXG-004). `GET /admin/settings`: PXG-020 (Sprint 1, with the search radius settings).
+Partly done — the `Configurations` port and `proxigaz.*` binding (PXG-004). PXG-021 added the search radius (`PROXIGAZ_SEARCH_RADIUS_METERS` / `_MAX_METERS`, 5 000 / 15 000 m, `SearchRadiusPolicy`, invalid values stop startup) and the read-only `GET /admin/settings`. The variables carry the project's `PROXIGAZ_` prefix (the sprint plan lists them unprefixed). Offer TTL, attempts and escalation delay join the settings response when their Sprint 2 tasks land.

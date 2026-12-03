@@ -16,4 +16,8 @@ public interface Configurations {
   String bootstrapEmail();
 
   String bootstrapPassword();
+
+  int searchRadiusMeters();
+
+  int searchRadiusMaxMeters();
 }

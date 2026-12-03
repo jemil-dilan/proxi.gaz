@@ -322,7 +322,7 @@ Acceptance criteria
 | ID | Status | Task | Details | Est. |
 |---|---|---|---|---|
 | PXG-020 | ✅ | Nearby query | see below | L |
-| PXG-021 | ⬜ | Configurable radius | see below | S |
+| PXG-021 | ✅ | Configurable radius | see below | S |
 | PXG-066 | ⬜ | Public nearby endpoint | see below | M |
 | PXG-067 | ⬜ | Quote endpoint | see below | M |
 
@@ -331,7 +331,7 @@ Acceptance criteria
 - Also an in-memory adapter for unit tests of use cases.
 - Tests: I fixtures with two points a known ~1 km apart (guards lat/lng swap); I boundary at exact radius; I flag combinations; I uses GIST (check with `EXPLAIN` in a test on 1 000 generated vendors).
 
-**PXG-021 ⬜ Configurable search radius** (S)
+**PXG-021 ✅ Configurable search radius** (S) — *done 2026-11-25: variables are `PROXIGAZ_SEARCH_RADIUS_METERS` / `PROXIGAZ_SEARCH_RADIUS_MAX_METERS` (project prefix); `GET /admin/settings` shows the radius only for now; the "changing config changes results" test moves to PXG-066 (no results to observe before the public endpoint)*
 - Read `SEARCH_RADIUS_METERS` and `SEARCH_RADIUS_MAX_METERS` from config (D20); read-only `GET /admin/settings` returns effective values (no secrets).
 - Tests: U capping logic; E changing config changes results.
 

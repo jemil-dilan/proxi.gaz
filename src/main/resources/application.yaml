@@ -28,6 +28,9 @@ proxigaz:
       enabled: "${PROXIGAZ_ADMIN_BOOTSTRAP_ENABLED:false}"
       email: "${PROXIGAZ_ADMIN_BOOTSTRAP_EMAIL:}"
       password: "${PROXIGAZ_ADMIN_BOOTSTRAP_PASSWORD:}"
+  search:
+    radius-meters: "${PROXIGAZ_SEARCH_RADIUS_METERS:5000}"
+    radius-max-meters: "${PROXIGAZ_SEARCH_RADIUS_MAX_METERS:15000}"
 springdoc:
   api-docs:
     enabled: false

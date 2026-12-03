@@ -1,6 +1,6 @@
 # ProxiGaz — Project Status
 
-Last updated: 2026-11-25 by `working/PXG-020` (PXG-020 complete: PostGIS nearby query; stacked on `working/PXG-017`)
+Last updated: 2026-11-25 by `working/PXG-021` (PXG-021 complete: configurable search radius and `GET /admin/settings`; stacked on `working/PXG-020`)
 
 ## Gates
 
@@ -85,6 +85,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 | PXG-065 | Vendor self-service availability | Done on `working/PXG-065` (stacked on PXG-016): `c_is_open_now` moved to `t_vendors`; `GET /vendor/brands`, `PUT /vendor/brands/{id}/availability` (end-of-day Douala default), `PUT /vendor/open-status`; `isOpenNow` in `VendorDTO` and the session identity; `t_vendor_activity_log` (ADR 0026) |
 | PXG-017 | Availability computation | Done on `working/PXG-017` (stacked on PXG-065): one rule in `domain.vendoroffer.Availability`, SQL twin `AvailabilitySql` with `:now`, 32-case truth table shared by the unit test and the twin data test |
 | PXG-020 | Nearby vendors query | Done on `working/PXG-020` (stacked on PXG-017): `GeoQueryPort.findNearby(NearbySearch, now)`, PostGIS adapter (two steps, limit on vendors, no phone in the result), in-memory adapter removed |
+| PXG-021 | Configurable search radius | Done on `working/PXG-021` (stacked on PXG-020): `PROXIGAZ_SEARCH_RADIUS_METERS`/`_MAX_METERS` (5 000/15 000), `SearchRadiusPolicy` (default, cap, fail-fast config), `GET /admin/settings` |
 | PXG-062 | Documentation reconciliation & ADRs | Done on `working/PXG-062`; 25 ADRs, gates G1/G2, Cadrage v1.4 baseline, deployment docs aligned with Jib. Awaiting PR |
 
 ## Architecture Updates
@@ -182,5 +183,5 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 1. Open and merge the `working/PXG-062` PR (PXG-061 merged in #31). The follow-up branch `chore/error-registry` (Qodana fixes, registry trim, registry parity test) should be reviewed and merged separately.
 2. Choose and provision a staging environment (requirements in `docs/RELEASE_AND_DEPLOYMENT.md` → Pilot deployment). Without it, no sprint release can be completed under the release policy, and PXG-063's runner has nothing to run against.
 3. When staging exists: add the `PROXIGAZ_SCENARIO_ADMIN_*` secrets to the GitHub `staging` environment and run `API scenarios (remote)` to close PXG-063.
-4. Merge `working/PXG-016`, `working/PXG-065`, `working/PXG-017`, then `working/PXG-020` (stacked, in that order). Continue Epic 1.3: PXG-021 (radius settings), PXG-066 (public nearby endpoint; decide the public brand filter: catalogue id + public `GET /brands`, or name; seed open vendors with offers locally), PXG-067 (quote). Each of PXG-064–067 extends `api-scenarios/sprint-1/` (brand, availability, nearby, quote).
+4. Merge `working/PXG-016`, `working/PXG-065`, `working/PXG-017`, `working/PXG-020`, then `working/PXG-021` (stacked, in that order). Continue Epic 1.3: PXG-066 (public nearby endpoint using `SearchRadiusPolicy` and returning the applied radius; decide the public brand filter: catalogue id + public `GET /brands`, or name; seed open vendors with offers locally; e2e "changing config changes results" from PXG-021), then PXG-067 (quote).
 5. Complete Epic 1.2+ ( PXG-017, PXG-020/021, PXG-066/067).
