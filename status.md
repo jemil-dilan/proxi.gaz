@@ -1,6 +1,6 @@
 # ProxiGaz — Project Status
 
-Last updated: 2026-11-25 by `working/PXG-017` (PXG-017 complete: single availability rule and its SQL twin; stacked on `working/PXG-065`)
+Last updated: 2026-11-25 by `working/PXG-020` (PXG-020 complete: PostGIS nearby query; stacked on `working/PXG-017`)
 
 ## Gates
 
@@ -35,7 +35,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 | VEN-03   | Admin creates long-lived VendorSession                  | Implemented | Yes (CI green, user-confirmed) | Yes (CI green, user-confirmed) | Rotation replaces the prior session; revocation removes active token record; PXG-061 audited (no token in metadata) |
 | VEN-04   | CRUD VendorBrand (prices with/without exchange)         | Yes         | Yes         | Yes        | PXG-064 brand catalogue + PXG-016 `/admin/vendors/{id}/brands` (add, list, replace, soft delete; audited) |
 | VEN-05   | Availability rule (`is_active AND is_open_now AND is_available AND available_until > :now`) | Implemented | Yes | No (no API reads it yet) | PXG-017: `Availability` + SQL twin `AvailabilitySql`, kept equal by a data test; nearby (PXG-020) and quote (PXG-067) will use it |
-| GEO-01   | Nearby vendors (ST_DWithin + distance sort)             | No          | No          | No         |       |
+| GEO-01   | Nearby vendors (ST_DWithin + distance sort)             | Partial     | Yes         | No         | PXG-020: `PostgisGeoQueryAdapter` (radius inclusive, distance then id, availability rule via `AvailabilitySql`, GIST-served); public endpoint PXG-066, radius config PXG-021 |
 | ORD-01   | Create order + first OrderOffer + tracking_token + code | No          | No          | No         | Max 2 active + rate limit by IP/device |
 | ORD-02   | Vendor accepts / refuses offer                          | No          | No          | No         |       |
 | ORD-03   | Offer expiry + fallback (max 3 attempts)                | No          | No          | No         | **Open decision on price rule** |
@@ -84,6 +84,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 | PXG-016 | CRUD VendorBrand (admin) | Done on `working/PXG-016`: `t_vendor_brands` linked to `t_brands` (`c_brand_id`, soft delete, price/size checks, partial unique index), `/admin/vendors/{vendorId}/brands` POST/GET/PUT/DELETE, soft price warning, `404-003`/`409-004`/`422-001`, `VENDOR_BRAND_*` audit with prices |
 | PXG-065 | Vendor self-service availability | Done on `working/PXG-065` (stacked on PXG-016): `c_is_open_now` moved to `t_vendors`; `GET /vendor/brands`, `PUT /vendor/brands/{id}/availability` (end-of-day Douala default), `PUT /vendor/open-status`; `isOpenNow` in `VendorDTO` and the session identity; `t_vendor_activity_log` (ADR 0026) |
 | PXG-017 | Availability computation | Done on `working/PXG-017` (stacked on PXG-065): one rule in `domain.vendoroffer.Availability`, SQL twin `AvailabilitySql` with `:now`, 32-case truth table shared by the unit test and the twin data test |
+| PXG-020 | Nearby vendors query | Done on `working/PXG-020` (stacked on PXG-017): `GeoQueryPort.findNearby(NearbySearch, now)`, PostGIS adapter (two steps, limit on vendors, no phone in the result), in-memory adapter removed |
 | PXG-062 | Documentation reconciliation & ADRs | Done on `working/PXG-062`; 25 ADRs, gates G1/G2, Cadrage v1.4 baseline, deployment docs aligned with Jib. Awaiting PR |
 
 ## Architecture Updates
@@ -181,5 +182,5 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 1. Open and merge the `working/PXG-062` PR (PXG-061 merged in #31). The follow-up branch `chore/error-registry` (Qodana fixes, registry trim, registry parity test) should be reviewed and merged separately.
 2. Choose and provision a staging environment (requirements in `docs/RELEASE_AND_DEPLOYMENT.md` → Pilot deployment). Without it, no sprint release can be completed under the release policy, and PXG-063's runner has nothing to run against.
 3. When staging exists: add the `PROXIGAZ_SCENARIO_ADMIN_*` secrets to the GitHub `staging` environment and run `API scenarios (remote)` to close PXG-063.
-4. Merge `working/PXG-016`, then `working/PXG-065`, then `working/PXG-017` (stacked). Epic 1.2 is then complete; continue with Epic 1.3: PXG-020 (nearby query, uses `AvailabilitySql`), PXG-021, PXG-066, PXG-067. Each of PXG-064–067 extends `api-scenarios/sprint-1/` (brand, availability, nearby, quote).
+4. Merge `working/PXG-016`, `working/PXG-065`, `working/PXG-017`, then `working/PXG-020` (stacked, in that order). Continue Epic 1.3: PXG-021 (radius settings), PXG-066 (public nearby endpoint; decide the public brand filter: catalogue id + public `GET /brands`, or name; seed open vendors with offers locally), PXG-067 (quote). Each of PXG-064–067 extends `api-scenarios/sprint-1/` (brand, availability, nearby, quote).
 5. Complete Epic 1.2+ ( PXG-017, PXG-020/021, PXG-066/067).

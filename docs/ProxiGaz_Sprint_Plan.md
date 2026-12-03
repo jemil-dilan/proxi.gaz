@@ -321,12 +321,12 @@ Acceptance criteria
 
 | ID | Status | Task | Details | Est. |
 |---|---|---|---|---|
-| PXG-020 | ⬜ | Nearby query | see below | L |
+| PXG-020 | ✅ | Nearby query | see below | L |
 | PXG-021 | ⬜ | Configurable radius | see below | S |
 | PXG-066 | ⬜ | Public nearby endpoint | see below | M |
 | PXG-067 | ⬜ | Quote endpoint | see below | M |
 
-**PXG-020 ⬜ Nearby vendors query (`GeoQueryPort`)** (L)
+**PXG-020 ✅ Nearby vendors query (`GeoQueryPort`)** (L) — *done 2026-11-25: `findNearby(NearbySearch, now)` in two steps (nearest vendors with a matching sellable offer, limit on vendors; then their offers); brand filter by catalogue id; the in-memory adapter was removed instead of kept (owner preference: mock ports in use case tests); the index test disables sequential scans for its statement and uses 1 000 vendors that all sell*
 - PostGIS adapter: `ST_DWithin(location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography, :radius)` + `ST_Distance` for ordering; join available brands using the SQL twin of PXG-017 with `:now`; filters `brand`, `sizeKg`; deterministic tie-break (distance, then vendor id). Note `ST_MakePoint(lng, lat)` argument order.
 - Also an in-memory adapter for unit tests of use cases.
 - Tests: I fixtures with two points a known ~1 km apart (guards lat/lng swap); I boundary at exact radius; I flag combinations; I uses GIST (check with `EXPLAIN` in a test on 1 000 generated vendors).

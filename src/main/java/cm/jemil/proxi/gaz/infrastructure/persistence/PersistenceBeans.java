@@ -9,6 +9,7 @@ import cm.jemil.proxi.gaz.application.outbound.BrandRepository;
 import cm.jemil.proxi.gaz.application.outbound.Clock;
 import cm.jemil.proxi.gaz.application.outbound.Configurations;
 import cm.jemil.proxi.gaz.application.outbound.DemoRepository;
+import cm.jemil.proxi.gaz.application.outbound.GeoQueryPort;
 import cm.jemil.proxi.gaz.application.outbound.UnitOfWork;
 import cm.jemil.proxi.gaz.application.outbound.UserRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorActivityLogPort;
@@ -22,6 +23,7 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -78,6 +80,11 @@ public class PersistenceBeans {
   VendorActivityLogPort vendorActivityLogPort(
       VendorActivityLogSpringRepository vendorActivityLogSpringRepository) {
     return new JpaVendorActivityLogRepository(vendorActivityLogSpringRepository);
+  }
+
+  @Bean
+  GeoQueryPort geoQueryPort(NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
+    return new PostgisGeoQueryAdapter(namedParameterJdbcTemplate);
   }
 
   @Bean
