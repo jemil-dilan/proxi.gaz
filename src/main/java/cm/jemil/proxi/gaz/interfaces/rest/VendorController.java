@@ -11,6 +11,7 @@ import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase.Query;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorByIdUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorOffersUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorSessionUseCase;
+import cm.jemil.proxi.gaz.application.usecase.QuoteUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RevokeVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RotateVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetOwnVendorBrandAvailabilityUseCase;
@@ -23,6 +24,8 @@ import cm.jemil.proxi.gaz.domain.vendor.InvalidVendorSessionException;
 import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferId;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.api.VendorApi;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbySearchResultDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.QuoteDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.QuoteRequestDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandAvailabilityDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
@@ -64,6 +67,7 @@ class VendorController implements VendorApi {
   private final SetOwnVendorBrandAvailabilityUseCase setOwnVendorBrandAvailabilityUseCase;
   private final SetVendorOpenStatusUseCase setVendorOpenStatusUseCase;
   private final FindNearbyVendorsUseCase findNearbyVendorsUseCase;
+  private final QuoteUseCase quoteUseCase;
   private final HttpServletRequest request;
 
   @Override
@@ -185,5 +189,13 @@ class VendorController implements VendorApi {
                 request.getRemoteAddr(), GeoPoint.of(lat, lng), brand, sizeKg, radiusM));
 
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(restMapper.toDTO(result));
+  }
+
+  @Override
+  public ResponseEntity<QuoteDTO> quoteOrder(QuoteRequestDTO body) {
+    // Connection address only, like the nearby search (ADR 0017).
+    var quote = quoteUseCase.execute(restMapper.toDomain(body, request.getRemoteAddr()));
+
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(restMapper.toDTO(quote));
   }
 }

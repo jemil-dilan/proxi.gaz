@@ -30,5 +30,7 @@
 		relativeToChangelogFile="true" />
 	<include file="internal/v-12-local-demo-offers.xml"
 		relativeToChangelogFile="true" />
+	<include file="internal/v-13-delivery-fee-type-values.xml"
+		relativeToChangelogFile="true" />
 </databaseChangeLog>
 

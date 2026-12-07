@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+	xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+	<changeSet id="PXG-067:1" author="Jemil-Dilan">
+		<comment>The contract only allows NONE / FIXED delivery fee types, but
+			the
+			local seed (v-2) stored "flat". The quote's price calculator
+			refuses
+			unknown types rather than deliver for free, so normalise the
+			seeded value. No API path ever wrote "flat".</comment>
+		<update tableName="t_vendors">
+			<column name="c_delivery_fee_type" value="FIXED" />
+			<where>lower(c_delivery_fee_type) = 'flat'</where>
+		</update>
+		<rollback />
+	</changeSet>
+
+</databaseChangeLog>

@@ -21,6 +21,7 @@ import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorByIdUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorOffersUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorSessionUseCase;
+import cm.jemil.proxi.gaz.application.usecase.QuoteUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RevokeVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RotateVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetOwnVendorBrandAvailabilityUseCase;
@@ -47,6 +48,8 @@ import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.MoneyDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbyBrandOfferDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbySearchResultDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbyVendorDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.QuoteDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.QuoteRequestDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandAvailabilityDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
@@ -91,6 +94,7 @@ class VendorControllerTest {
   @Mock private SetVendorOpenStatusUseCase setVendorOpenStatusUseCase;
   @Mock private FindNearbyVendorsUseCase findNearbyVendorsUseCase;
   @Mock private HttpServletRequest httpServletRequest;
+  @Mock private QuoteUseCase quoteUseCase;
 
   @InjectMocks private VendorController controller;
 
@@ -422,5 +426,57 @@ class VendorControllerTest {
     assertThat(captor.getValue().clientIp()).isEqualTo("198.51.100.7");
     assertThat(captor.getValue().centre()).isEqualTo(GeoPoint.of(4.05, 9.70));
     assertThat(captor.getValue().radiusMeters()).isNull();
+  }
+
+  @Test
+  void quoteOrder_shouldMapTheBreakdownInXafAndForbidCaching() {
+    var id = VendorOfferId.generate();
+
+    when(httpServletRequest.getRemoteAddr()).thenReturn("198.51.100.7");
+    QuoteUseCase.Response value =
+        new QuoteUseCase.Response(
+            VendorOfferId.from(id.value()),
+            true,
+            false,
+            Money.fcfa(6500),
+            Money.fcfa(500),
+            Money.fcfa(7000),
+            Instant.parse("2026-11-25T12:00:00Z"));
+    var quoteDTO =
+        new QuoteDTO()
+            .brandLinkId(id.value())
+            .hasEmptyBottle(true)
+            .isPickup(false)
+            .unitPrice(new MoneyDTO(BigDecimal.valueOf(6500), MoneyDTO.CurrencyEnum.XAF))
+            .deliveryFee(new MoneyDTO(BigDecimal.valueOf(500), MoneyDTO.CurrencyEnum.XAF))
+            .total(new MoneyDTO(BigDecimal.valueOf(7000), MoneyDTO.CurrencyEnum.XAF))
+            .quotedAt(LocalDateTime.parse("2026-11-25T12:00:00"));
+
+    QuoteRequestDTO quoteRequestDTO = new QuoteRequestDTO(id.value(), true, false);
+    QuoteUseCase.Query query =
+        new QuoteUseCase.Query(
+            httpServletRequest.getRemoteAddr(), VendorOfferId.from(id.value()), true, false);
+
+    when(quoteUseCase.execute(query)).thenReturn(value);
+    when(restMapper.toDomain(quoteRequestDTO, httpServletRequest.getRemoteAddr()))
+        .thenReturn(query);
+    when(restMapper.toDTO(value)).thenReturn(quoteDTO);
+    var response = controller.quoteOrder(new QuoteRequestDTO(id.value(), true, false));
+
+    assertThat(response.getStatusCode().value()).isEqualTo(200);
+    assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
+    var body = response.getBody();
+    assertThat(body.getBrandLinkId()).isEqualTo(id.value());
+    assertThat(body.getHasEmptyBottle()).isTrue();
+    assertThat(body.getIsPickup()).isFalse();
+    assertThat(body.getUnitPrice().getValue()).isEqualByComparingTo("6500");
+    assertThat(body.getDeliveryFee().getValue()).isEqualByComparingTo("500");
+    assertThat(body.getTotal().getValue()).isEqualByComparingTo("7000");
+    assertThat(body.getTotal().getCurrency()).isEqualTo(MoneyDTO.CurrencyEnum.XAF);
+    assertThat(body.getQuotedAt()).isEqualTo(LocalDateTime.parse("2026-11-25T12:00:00"));
+    var captor = ArgumentCaptor.forClass(QuoteUseCase.Query.class);
+    verify(quoteUseCase).execute(captor.capture());
+    assertThat(captor.getValue())
+        .isEqualTo(new QuoteUseCase.Query("198.51.100.7", id, true, false));
   }
 }

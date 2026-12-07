@@ -18,4 +18,4 @@ Later price changes never alter a placed order; every offer keeps the price it w
 
 ## Implementation state
 
-Partly done — `Money` value object (PXG-006). Order/offer columns: PXG-068.
+Partly done — `Money` value object (PXG-006). PXG-067 added the single price rule `domain.pricing.PriceCalculator` (price with exchange when the client hands over an empty bottle, otherwise without; plus the vendor's `FIXED` fee, or nothing for `NONE`, no fee type or pickup; an unknown fee type is refused) used by `POST /orders/quote`; order creation (PXG-022) must reuse it. Order/offer columns: PXG-068.

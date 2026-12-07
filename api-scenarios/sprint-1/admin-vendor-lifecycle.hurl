@@ -1,13 +1,12 @@
-# Sprint 1 scenario (PXG-063): admin onboards a vendor and manages its session.
+# Sprint 1 scenario (PXG-063, extended by PXG-064/016/065/021/066/067).
 #
 # Variables (set by scripts/run-api-scenarios.sh):
 #   base_url, admin_email, admin_password  - target environment and admin account
 #   run_id, vendor_name                     - unique per run, so the scenario repeats on shared data
 #   vendor_local_number                     - 9 digits after +237 (Hurl would read "+237..." as a number)
 #
-# Still to come when their tasks land (spec order: ... -> set brand + availability -> public nearby -> quote):
-#   TODO PXG-067:     request a quote
-
+# Covers the whole Sprint 1 path in spec order: admin sets up the vendor and its brand offer ->
+# the vendor switches it on and opens -> a client finds it nearby and gets a quote.
 
 # 1. Admin login
 POST {{base_url}}/admin/auth/login
@@ -408,11 +407,40 @@ lat: 0.5
 lng: 9.7048
 HTTP 400
 
+# 8e. Public quote (PXG-067): no credentials, the exact total, nothing for pickup (the vendor's
+#     fee is 750 after the profile update in step 7; the offer was repriced to 7000).
+POST {{base_url}}/orders/quote
+Content-Type: application/json
+{ "brandLinkId": "{{vendor_brand_id}}", "hasEmptyBottle": true, "isPickup": false }
+HTTP 200
+[Asserts]
+header "Cache-Control" contains "no-store"
+jsonpath "$.unitPrice.value" == 7000
+jsonpath "$.deliveryFee.value" == 750
+jsonpath "$.total.value" == 7750
+jsonpath "$.total.currency" == "XAF"
+
+POST {{base_url}}/orders/quote
+Content-Type: application/json
+{ "brandLinkId": "{{vendor_brand_id}}", "hasEmptyBottle": true, "isPickup": true }
+HTTP 200
+[Asserts]
+jsonpath "$.deliveryFee.value" == 0
+jsonpath "$.total.value" == 7000
+
 PUT {{base_url}}/vendor/open-status
 Authorization: Bearer {{first_token}}
 Content-Type: application/json
 { "isOpenNow": false }
 HTTP 204
+
+# Once the shop is closed, the same offer cannot be quoted.
+POST {{base_url}}/orders/quote
+Content-Type: application/json
+{ "brandLinkId": "{{vendor_brand_id}}", "hasEmptyBottle": true, "isPickup": false }
+HTTP 409
+[Asserts]
+jsonpath "$.code" == "PROXIGAZ-409-013"
 
 DELETE {{base_url}}/admin/vendors/{{vendor_id}}/brands/{{vendor_brand_id}}
 Authorization: Bearer {{admin_token}}

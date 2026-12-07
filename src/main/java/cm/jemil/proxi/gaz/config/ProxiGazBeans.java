@@ -40,6 +40,7 @@ import cm.jemil.proxi.gaz.application.usecase.GetVendorByIdUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorOffersUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.LoginAdminUseCase;
+import cm.jemil.proxi.gaz.application.usecase.QuoteUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RemoveVendorOfferUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RevokeVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RotateVendorSessionUseCase;
@@ -286,6 +287,17 @@ public class ProxiGazBeans {
         searchRadiusMeters,
         searchRadiusMaxMeters,
         nearbyRateLimitPerMinute);
+  }
+
+  @Bean
+  public QuoteUseCase quoteUseCase(
+      VendorOfferRepository vendorOfferRepository,
+      VendorRepository vendorRepository,
+      Configurations configurations,
+      RateLimiter rateLimiter,
+      Clock clock) {
+    return new QuoteUseCase(
+        vendorOfferRepository, vendorRepository, configurations, rateLimiter, clock);
   }
 
   @Bean

@@ -1,6 +1,6 @@
 # ProxiGaz — Project Status
 
-Last updated: 2026-11-25 by `working/PXG-066` (PXG-066 complete: public nearby endpoint; stacked on `working/PXG-021`)
+Last updated: 2026-11-25 by `working/PXG-067` (PXG-067 complete: public quote; all Sprint 1 tasks done on stacked branches)
 
 ## Gates
 
@@ -87,6 +87,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 | PXG-020 | Nearby vendors query | Done on `working/PXG-020` (stacked on PXG-017): `GeoQueryPort.findNearby(NearbySearch, now)`, PostGIS adapter (two steps, limit on vendors, no phone in the result), in-memory adapter removed |
 | PXG-021 | Configurable search radius | Done on `working/PXG-021` (stacked on PXG-020): `PROXIGAZ_SEARCH_RADIUS_METERS`/`_MAX_METERS` (5 000/15 000), `SearchRadiusPolicy` (default, cap, fail-fast config), `GET /admin/settings` |
 | PXG-066 | Public nearby endpoint | Done on `working/PXG-066` (stacked on PXG-021): `GET /vendors/nearby` (public, Cameroon box, brand by name, `radiusMeters` returned, no-store, 429 per IP), idle rate-limit buckets evicted, `local` demo offers seeded |
+| PXG-067 | Quote endpoint | Done on `working/PXG-067` (stacked on PXG-066): `POST /orders/quote` (public, no write, 404-003 / 409-013, no-store, rate limited), `PriceCalculator`, `flat` → `FIXED` data fix |
 | PXG-062 | Documentation reconciliation & ADRs | Done on `working/PXG-062`; 25 ADRs, gates G1/G2, Cadrage v1.4 baseline, deployment docs aligned with Jib. Awaiting PR |
 
 ## Architecture Updates
@@ -184,5 +185,5 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 1. Open and merge the `working/PXG-062` PR (PXG-061 merged in #31). The follow-up branch `chore/error-registry` (Qodana fixes, registry trim, registry parity test) should be reviewed and merged separately.
 2. Choose and provision a staging environment (requirements in `docs/RELEASE_AND_DEPLOYMENT.md` → Pilot deployment). Without it, no sprint release can be completed under the release policy, and PXG-063's runner has nothing to run against.
 3. When staging exists: add the `PROXIGAZ_SCENARIO_ADMIN_*` secrets to the GitHub `staging` environment and run `API scenarios (remote)` to close PXG-063.
-4. Merge the stacked branches in order: `working/PXG-016`, `-065`, `-017`, `-020`, `-021`, `-066`. Then PXG-067 (quote), the last Sprint 1 task before the exit criteria (staging run, contract C1).
+4. Merge the stacked branches in order: `working/PXG-016`, `-065`, `-017`, `-020`, `-021`, `-066`, `-067`. Every Sprint 1 task is then done; the exit criteria still need the scenario run on staging with a tagged image (PXG-063, blocked on a host) and the contract C1 release.
 5. Complete Epic 1.2+ ( PXG-017, PXG-020/021, PXG-066/067).
