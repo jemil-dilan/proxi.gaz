@@ -136,8 +136,9 @@ Acceptance criteria
 
 ## Sprint 1 — Vendor & Catalog Management + Public Discovery
 **Goal:** Admin manages vendors, brands and availability; vendors can maintain their own availability; clients can discover nearby vendors and get a total price. The contract is clean and versioned.
-**Duration estimate (remaining):** ~1.5 weeks. Execution order: **Epic 1.0 → 1.1 (finish PXG-012C) → 1.2 → 1.3**.
-**Milestone:** contract **C1**.
+**Status:** ✅ Complete — released as `v0.2.0` on 2026-12-08; C1 published and tagged-image staging acceptance passed.
+**Duration estimate (at planning):** ~1.5 weeks. Execution order: **Epic 1.0 → 1.1 (finish PXG-012C) → 1.2 → 1.3**.
+**Milestone:** contract **C1** — published.
 
 ### Epic 1.0 — Contract & Foundation Cleanup (new, execute first)
 
@@ -212,7 +213,7 @@ Acceptance criteria
 **PXG-062 ✅ Documentation reconciliation & ADRs** (S)
 - Record decisions D1–D20 as ADRs in `docs/adr/` (one short file each, status accepted/rejected); fix the Cadrage v1.4/v1.5 reference; update `status.md` with gates G1/G2 and their current state; mark PXG-005/009 notes.
 
-**PXG-063 🟡 API scenario scripts** (M) — *collection, runner and CI job done (2026-11-18); open until the staging run passes*
+**PXG-063 ✅ API scenario scripts** (M) — *done 2026-12-08: post-release staging run passed 48/48 requests; [artifact](https://github.com/jemil-dilan/proxi.gaz/actions/runs/48175859228/artifacts/16223689724)*
 - A versioned collection (Bruno/Postman/`.http` files + a runner script usable in CI against staging) with environments and a seed-reset step. Sprint 1 scenario: admin login → create vendor → keep one-time token → vendor `GET /vendor/session` → set brand + availability → public nearby → quote. Each later sprint extends it (PXG-022…, 036…, 048…).
 - Done when: the runner executes the whole scenario green on staging.
 
@@ -353,12 +354,13 @@ Acceptance criteria
 - Contract lint green, no template leftovers, error model everywhere, audit log in place.
 - Admin manages the full vendor + brand lifecycle; vendor maintains availability and open status.
 - Public nearby + quote work with PostGIS; availability rule unit-tested and SQL/domain twins consistent.
-- Scenario script (PXG-063) passes on staging with a tagged image; **contract C1 published**.
+- Scenario script (PXG-063) passes on staging with the tagged `v0.2.0` image; **contract C1 published** (release run 48173477071; staging run 48175859228).
 
 ---
 
 ## Sprint 2a — Order Flow, vertical slice (no push, no fallback)
-**Gate:** **G1 must be satisfied** before PXG-022.
+**Status:** Ready; next task **PXG-068 — Order, offer, and event migrations**.
+**Gate:** **G1 was explicitly waived** before PXG-022 (see `status.md` and ADR 0001).
 **Goal:** A client creates an order; the vendor sees the offer (by polling), accepts or refuses; the client tracks the result with a token.
 **Duration estimate:** ~1.5–2 weeks. **Milestone:** contract **C2**.
 
