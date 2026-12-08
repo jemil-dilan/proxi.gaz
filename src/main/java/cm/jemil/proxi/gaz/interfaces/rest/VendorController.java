@@ -38,7 +38,6 @@ import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorStatusUpdateD
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorWriteDTO;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -150,10 +149,7 @@ class VendorController implements VendorApi {
             .toList());
   }
 
-  /**
-   * Vendor session (PXG-065). Date-times in the contract are UTC without an offset (ADR 0013 gap,
-   * see status.md).
-   */
+  /** Vendor session (PXG-065). Supplied offset-aware date-times are normalized to UTC instants. */
   @Override
   public ResponseEntity<Void> setOwnVendorBrandAvailability(
       UUID vendorBrandId, VendorBrandAvailabilityDTO request) {
@@ -162,7 +158,7 @@ class VendorController implements VendorApi {
         AuthenticatedVendor.currentVendorId(),
         VendorOfferId.from(vendorBrandId),
         request.getIsAvailable(),
-        until == null ? null : until.toInstant(ZoneOffset.UTC));
+        until == null ? null : until.toInstant());
     return ResponseEntity.noContent().build();
   }
 

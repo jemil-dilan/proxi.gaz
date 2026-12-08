@@ -365,6 +365,7 @@ HTTP 200
 [Asserts]
 jsonpath "$[0].isAvailable" == true
 jsonpath "$[0].availableUntil" matches "T23:00:00"
+jsonpath "$[0].availableUntil" matches "Z$"
 jsonpath "$[0].priceWithExchange.value" == 7000
 jsonpath "$[0].priceWithExchange.currency" == "XAF"
 
@@ -419,6 +420,7 @@ jsonpath "$.unitPrice.value" == 7000
 jsonpath "$.deliveryFee.value" == 750
 jsonpath "$.total.value" == 7750
 jsonpath "$.total.currency" == "XAF"
+jsonpath "$.quotedAt" matches "Z$"
 
 POST {{base_url}}/orders/quote
 Content-Type: application/json

@@ -8,7 +8,7 @@ Backend API for a neighborhood gas-cylinder ordering pilot (Cameroon). Clients r
 |------|--------|
 | Manual demand/vendor test | Go by explicit user waiver — Sprint 0 coding unblocked |
 | Sprint 0 — Foundations | Done (`PXG-001`–`PXG-011`) |
-| Sprint 1 — Vendor & Catalog | In progress (`PXG-013`–`PXG-015` and Epic 1.0 `PXG-054`–`PXG-062` done; `PXG-063` awaits its staging run; Epic 1.2: brand catalogue `PXG-064`, vendor brand offers `PXG-016` and vendor self-service availability `PXG-065` and the availability rule `PXG-017` done; Epic 1.3 done: nearby query `PXG-020`, configurable radius `PXG-021`, public nearby `PXG-066`, quote `PXG-067`; the exit criteria still need the staging run and contract C1) |
+| Sprint 1 — Vendor & Catalog | In progress (`PXG-013`–`PXG-015`, `PXG-054`–`PXG-067` implemented; `PXG-063` staging scenario passed on 2026-12-08 against Render's `staging` profile; PXG-081 implements offset-aware timestamps on its task branch; merge and tagged-image C1 release remain) |
 | Sprints 2–4 | Not started |
 
 Authoritative checklist: [`status.md`](status.md). Sprint breakdown: [`docs/ProxiGaz_Sprint_Plan.md`](docs/ProxiGaz_Sprint_Plan.md). How to work on tasks: [`docs/ProxiGaz_Implementation_Guideline.md`](docs/ProxiGaz_Implementation_Guideline.md).

@@ -149,7 +149,7 @@ tasks.register<GenerateTask>("mainOpenApiGenerate") {
     modelPackage = "cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto"
     configOptions =
         mutableMapOf(
-            "dateLibrary" to "java8-localdatetime",
+            "dateLibrary" to "java8",
             "library" to "spring-boot",
             "interfaceOnly" to "true",
             "useTags" to "true",

@@ -20,7 +20,7 @@ import cm.jemil.proxi.gaz.domain.shared.CreatedAt;
 import cm.jemil.proxi.gaz.domain.shared.UserId;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.BrandCreateDTO;
 import java.time.Instant;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -58,7 +58,7 @@ class BrandControllerTest {
     assertThat(body.getId()).isEqualTo(TRADEX.id().value());
     assertThat(body.getName()).isEqualTo("Tradex");
     assertThat(body.getIsActive()).isTrue();
-    assertThat(body.getCreatedAt()).isEqualTo(LocalDateTime.parse("2026-11-24T09:15:30"));
+    assertThat(body.getCreatedAt()).isEqualTo(OffsetDateTime.parse("2026-11-24T09:15:30Z"));
   }
 
   @Test

@@ -66,7 +66,7 @@ import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorWriteDTO;
 import cm.jemil.proxi.gaz.infrastructure.persistence.JpaPhoneNumber;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import javax.money.MonetaryAmount;
@@ -283,7 +283,7 @@ interface RestMapper {
         toPrice(request.getPriceWithExchange()),
         toPrice(request.getPriceWithoutExchange()),
         request.getIsAvailable(),
-        until == null ? null : until.toInstant(UTC));
+        until == null ? null : until.toInstant());
   }
 
   default UUID map(VendorId vendorId) {
@@ -294,9 +294,9 @@ interface RestMapper {
     return userId != null ? userId.value() : null;
   }
 
-  @Named("mapInstantToLocalDateTime")
-  default LocalDateTime mapInstantToLocalDateTime(Instant instant) {
-    return instant == null ? null : LocalDateTime.ofInstant(instant, UTC);
+  @Named("mapInstantToOffsetDateTime")
+  default OffsetDateTime mapInstantToOffsetDateTime(Instant instant) {
+    return instant == null ? null : OffsetDateTime.ofInstant(instant, UTC);
   }
 
   @BeanMapping(ignoreByDefault = true)
@@ -318,7 +318,7 @@ interface RestMapper {
         brand.id().value(),
         brand.name().value(),
         brand.active(),
-        mapInstantToLocalDateTime(brand.createdAt().value()));
+        mapInstantToOffsetDateTime(brand.createdAt().value()));
   }
 
   @BeanMapping(ignoreByDefault = true)
@@ -331,7 +331,7 @@ interface RestMapper {
   @Mapping(
       target = "availableUntil",
       source = "availableUntil",
-      qualifiedByName = "mapInstantToLocalDateTime")
+      qualifiedByName = "mapInstantToOffsetDateTime")
   @Mapping(
       target = "priceWithExchange",
       expression = "java(toMoneyDTO(details.getPriceWithExchange()))")
@@ -342,11 +342,11 @@ interface RestMapper {
   @Mapping(
       target = "createdAt",
       source = "createdAt",
-      qualifiedByName = "mapInstantToLocalDateTime")
+      qualifiedByName = "mapInstantToOffsetDateTime")
   @Mapping(
       target = "updatedAt",
       source = "updatedAt",
-      qualifiedByName = "mapInstantToLocalDateTime")
+      qualifiedByName = "mapInstantToOffsetDateTime")
   VendorBrandDTO fromDomain(VendorOfferView1 details);
 
   default AuditLogPaginationDTO fromAuditLog(PageData<AuditLogView> page) {
@@ -363,7 +363,7 @@ interface RestMapper {
                           entry.targetType().name(),
                           entry.targetId(),
                           new java.util.LinkedHashMap<>(entry.metadata().values()),
-                          mapInstantToLocalDateTime(entry.createdAt().value()));
+                          mapInstantToOffsetDateTime(entry.createdAt().value()));
                   dto.setAdminEmail(view.adminEmail());
                   return dto;
                 })
@@ -403,20 +403,20 @@ interface RestMapper {
   @Mapping(
       target = "createdAt",
       source = "createdAt",
-      qualifiedByName = "mapInstantToLocalDateTime")
+      qualifiedByName = "mapInstantToOffsetDateTime")
   @Mapping(
       target = "updatedAt",
       source = "updatedAt",
-      qualifiedByName = "mapInstantToLocalDateTime")
+      qualifiedByName = "mapInstantToOffsetDateTime")
   @Mapping(target = "hasActiveSession", source = "hasActiveSession")
   @Mapping(
       target = "sessionCreatedAt",
       source = "sessionCreatedAt",
-      qualifiedByName = "mapInstantToLocalDateTime")
+      qualifiedByName = "mapInstantToOffsetDateTime")
   @Mapping(
       target = "sessionLastUsedAt",
       source = "sessionLastUsedAt",
-      qualifiedByName = "mapInstantToLocalDateTime")
+      qualifiedByName = "mapInstantToOffsetDateTime")
   VendorDTO toDTO(VendorView.VendorView1 vendorDetailView);
 
   @BeanMapping(ignoreByDefault = true)
@@ -460,7 +460,7 @@ interface RestMapper {
   @Mapping(target = "quotedAt", source = "quotedAt")
   QuoteDTO toDTO(QuoteUseCase.Response response);
 
-  default LocalDateTime toLocalDateTime(Instant instant) {
-    return instant == null ? null : LocalDateTime.ofInstant(instant, UTC);
+  default OffsetDateTime toOffsetDateTime(Instant instant) {
+    return instant == null ? null : OffsetDateTime.ofInstant(instant, UTC);
   }
 }

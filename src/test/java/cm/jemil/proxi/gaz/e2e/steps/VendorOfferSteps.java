@@ -17,7 +17,7 @@ import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
@@ -245,7 +245,7 @@ public class VendorOfferSteps implements En {
                     "isAvailable",
                     true,
                     "availableUntil",
-                    LocalDateTime.ofInstant(
+                    OffsetDateTime.ofInstant(
                             Instant.now().minus(1, ChronoUnit.HOURS), ZoneOffset.UTC)
                         .toString()),
                 null));
@@ -257,8 +257,8 @@ public class VendorOfferSteps implements En {
           var endOfDay =
               java.time.LocalDate.now(douala).plusDays(1).atStartOfDay(douala).toInstant();
           assertThat(lastOffer.getBoolean("isAvailable")).isTrue();
-          assertThat(LocalDateTime.parse(lastOffer.getString("availableUntil")))
-              .isEqualTo(LocalDateTime.ofInstant(endOfDay, ZoneOffset.UTC));
+          assertThat(OffsetDateTime.parse(lastOffer.getString("availableUntil")))
+              .isEqualTo(OffsetDateTime.ofInstant(endOfDay, ZoneOffset.UTC));
         });
 
     Then(
@@ -483,7 +483,7 @@ public class VendorOfferSteps implements En {
     body.put("priceWithExchange", money(withExchange));
     body.put("priceWithoutExchange", money(withoutExchange));
     body.put("isAvailable", true);
-    body.put("availableUntil", LocalDateTime.ofInstant(until, ZoneOffset.UTC).toString());
+    body.put("availableUntil", OffsetDateTime.ofInstant(until, ZoneOffset.UTC).toString());
     return body;
   }
 
@@ -545,7 +545,7 @@ public class VendorOfferSteps implements En {
     body.put("priceWithoutExchange", money(without));
     body.put("isAvailable", available);
     if (available) {
-      body.put("availableUntil", LocalDateTime.ofInstant(future(), ZoneOffset.UTC).toString());
+      body.put("availableUntil", OffsetDateTime.ofInstant(future(), ZoneOffset.UTC).toString());
     }
     return record(
         httpClient,

@@ -344,6 +344,11 @@ Acceptance criteria
 - `POST /orders/quote` (public) with `brandLinkId`, `hasEmptyBottle`, `isPickup`. Pure `PriceCalculator` in `domain/` (Money in FCFA), reused by order creation (PXG-022) so both always agree.
 - Tests: U price matrix (exchange × pickup × fee types); E unavailable brand → 409.
 
+**PXG-081 ✅ RFC 3339 API date-times for C1** (S) — *implemented 2026-12-08*
+- Generate date-time DTO fields as `OffsetDateTime`; serialize domain UTC instants with `Z`; convert request offsets to their correct `Instant` without assuming UTC.
+- Tests: U UTC mapping and non-UTC request offset conversion; E the staging API scenario asserts returned timestamps end in `Z`.
+- API/database impact: response timestamps become explicit UTC RFC 3339 values (for example, `2026-12-08T12:55:29Z`); no database schema change.
+
 **Sprint 1 exit criteria**
 - Contract lint green, no template leftovers, error model everywhere, audit log in place.
 - Admin manages the full vendor + brand lifecycle; vendor maintains availability and open status.
@@ -860,6 +865,7 @@ Definitions: `ProxiGaz_Project_Analysis.md` §6 (implemented by PXG-043).
 | PXG-038 | redefined as the stale-order sweeper |
 | PXG-044 | reduced to idempotency keys; race tests are PXG-073 |
 | — | new: PXG-054 … PXG-080 |
+| — | new: PXG-081 (C1 timestamp-format correction) |
 
 ## Document history
 
@@ -867,3 +873,4 @@ Definitions: `ProxiGaz_Project_Analysis.md` §6 (implemented by PXG-043).
 |---|---|---|
 | 1.0 – 1.4 | 2026-10-05 → 10-29 | See previous history (User/Vendor aggregates, onboarding session, release gates) |
 | 2.0 | 2026-10-31 | Full re-analysis. Stories + acceptance criteria per epic; Epic 1.0 added; Sprint 2 split; decisions D1–D20; gates G1/G2; contract milestones; Epic 4.3; ID map |
+| 2.1 | 2026-12-08 | Added PXG-081 to close the ADR 0013 timestamp-format gap before C1 |

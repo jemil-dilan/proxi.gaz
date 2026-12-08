@@ -1,6 +1,6 @@
 # ProxiGaz — Project Status
 
-Last updated: 2026-11-25 by `working/PXG-067` (PXG-067 complete: public quote; all Sprint 1 tasks done on stacked branches)
+Last updated: 2026-12-08 by `working/PXG-081` (offset-aware API date-times implemented; PXG-063 staging scenario passed)
 
 ## Gates
 
@@ -19,7 +19,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 |---------------------------------------|-------------|--------------------------------------------|
 | Manual Test (2–3 weeks)               | Go (explicitly waived) | Unblocks Sprint 0 |
 | 0 — Foundations & Core Infrastructure | Implementation done; staging gate unmet | PXG-001–011 complete; manual-test gate explicitly waived; alpha releases `v0.1.0-alpha.1` and `v0.1.0-alpha.1.0` published; the staging deployment step has never run because no staging host exists |
-| 1 — Vendor & Catalog Management       | In progress | PXG-013–015 and Epic 1.0 PXG-054–062 done. PXG-063 done locally and in CI, open until its staging run. Catalog/availability/geo (Epic 1.2+) remain |
+| 1 — Vendor & Catalog Management       | In progress | PXG-013–015 and PXG-054–067 are on main. PXG-063 scenario passed on 2026-12-08 against Render's `staging` profile (48 requests, 0 failures; artifact saved). PXG-081 closes the ADR 0013 timestamp-format gap on `working/PXG-081`; merge, tagged-image release, and C1 publication remain. |
 | 2 — Order Flow (Vertical Slice)       | Not started | Open decision on fallback price rule must be closed before this sprint |
 | 3 — Fallback, Delivery & Reviews      | Not started |                                            |
 | 4 — Hardening, Admin & Pilot Ready    | Not started |                                            |
@@ -78,7 +78,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 | PXG-059 | Admin auth hardening | Merged to `main` (PR #28) |
 | PXG-060 | Contract CI, SemVer, versioning | Merged to `main` (PR #29) |
 | PXG-061 | Admin audit log | Merged to `main` (PR #31); `t_admin_audit_log`, audited vendor writes in one transaction, `GET /admin/audit-log`; server logging (correlation ID, SQL per profile, slow queries) |
-| PXG-063 | API scenario scripts | Done on `working/PXG-063` for local and CI: Hurl collection `api-scenarios/`, runner with seed reset, CI job `API Scenarios`, on-demand remote workflow. **Staging run pending** (no host) — the sprint plan's done-when is not met yet |
+| PXG-063 | API scenario scripts | Scenario collection, local/CI runner, and remote workflow are implemented. **Staging scenario passed 2026-12-08** against the Render `staging` profile: 48 requests, 0 failures; GitHub Actions artifact saved. Sprint 1 exit still requires rerun against the tagged release image. |
 | PXG-054 | Remove template leftovers (+ Epic 1.0 cleanups) | Done on `working/PXG-054`: Demo kept (ADR 0021); `bearerAuth` and unused CI `postgres` services removed; `getVendor` 400/401/403; opaque vendor scheme; `/me` problem 401; phone masking in logs |
 | PXG-064 | Brand reference table | Merged to `main` (PR #36): `t_brands` (unique `lower(name)`, no seed), `GET/POST /admin/brands`, `409-003`, `BRAND_CREATED` audit, audit response enums made extensible (PR needs `contract-breaking-approved`), Qodana NPE fix in `/admin/auth/me` |
 | PXG-016 | CRUD VendorBrand (admin) | Done on `working/PXG-016`: `t_vendor_brands` linked to `t_brands` (`c_brand_id`, soft delete, price/size checks, partial unique index), `/admin/vendors/{vendorId}/brands` POST/GET/PUT/DELETE, soft price warning, `404-003`/`409-004`/`422-001`, `VENDOR_BRAND_*` audit with prices |
@@ -88,6 +88,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 | PXG-021 | Configurable search radius | Done on `working/PXG-021` (stacked on PXG-020): `PROXIGAZ_SEARCH_RADIUS_METERS`/`_MAX_METERS` (5 000/15 000), `SearchRadiusPolicy` (default, cap, fail-fast config), `GET /admin/settings` |
 | PXG-066 | Public nearby endpoint | Done on `working/PXG-066` (stacked on PXG-021): `GET /vendors/nearby` (public, Cameroon box, brand by name, `radiusMeters` returned, no-store, 429 per IP), idle rate-limit buckets evicted, `local` demo offers seeded |
 | PXG-067 | Quote endpoint | Done on `working/PXG-067` (stacked on PXG-066): `POST /orders/quote` (public, no write, 404-003 / 409-013, no-store, rate limited), `PriceCalculator`, `flat` → `FIXED` data fix |
+| PXG-081 | RFC 3339 API date-times for C1 | Implemented on `working/PXG-081`: generated DTOs use `OffsetDateTime`, UTC response values retain `Z`, request offsets convert to the represented instant; unit and end-to-end coverage added. Pending merge and tagged-image release. |
 | PXG-062 | Documentation reconciliation & ADRs | Done on `working/PXG-062`; 25 ADRs, gates G1/G2, Cadrage v1.4 baseline, deployment docs aligned with Jib. Awaiting PR |
 
 ## Architecture Updates
@@ -159,7 +160,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 - PXG-061: admin writes now need a JWT whose subject is the admin's user id (login tokens already are); other subjects get 401 `PROXIGAZ-401-001`. E2E `I am connected with the scopes 'admin'` now signs with the bootstrapped admin's id; `security_audience.feature` writes use it.
 - PXG-061: `@Validated` controllers threw an unmapped `ConstraintViolationException` for out-of-range query parameters (e.g. `GET /admin/vendors?size=0` → 500). Now 400 `PROXIGAZ-400-002`.
 - PXG-061: `HttpLoggingFilter` now runs before Spring Security, so 401/403 responses are logged and carry a correlation ID; client-supplied `X-Correlation-Id` values are validated (log-injection guard).
-- PXG-062 (2026-11-18): D1–D20 ratified as ADRs 0001–0020 with four amendments recorded in the ADRs: D11 (no token lookup prefix), D12 (`c_is_open_now` is still on `t_vendor_brands`; PXG-065 migrates it), D14 (the contract enforces `+237` E.164 for vendor phones, but `PhoneNumber` itself does not and local formats are not normalised), D17 (no proxy, `X-Forwarded-For` ignored). D13 gap: API date-times are UTC but sent without an offset (`java8-localdatetime`); fix before contract milestone C1. ADRs 0021–0025 added.
+- PXG-062 (2026-11-18): D1–D20 ratified as ADRs 0001–0020 with four amendments recorded in the ADRs: D11 (no token lookup prefix), D12 (`c_is_open_now` is still on `t_vendor_brands`; PXG-065 migrates it), D14 (the contract enforces `+237` E.164 for vendor phones, but `PhoneNumber` itself does not and local formats are not normalised), D17 (no proxy, `X-Forwarded-For` ignored). D13 timestamp wire-format gap is addressed by PXG-081. ADRs 0021–0025 added.
 - PXG-062: deployment docs described files removed in `2e2ca19` (`Dockerfile`, `compose.staging.yaml`, `deploy-staging.sh`); rewritten for Jib. `compose.yaml` still had `build: context: .` and could not start; it now runs the Jib-built `proxigaz:local` image (verified: health 200, admin login 200). **No staging environment exists**, so the release gate's staging step cannot run. `TASK_PXG-012C.md` deleted. The release workflow now records the published image digests in the release notes.
 - Open (error codes): duplicate phone and email are not mapped to a domain error. `c_phone` has no unique constraint and a duplicate email violates `t_users`' unique index, so both would surface as an unhandled 500. `PROXIGAZ-409-001`/`409-002` were removed from the registry as unused; the task that implements duplicate detection (PXG-057 follow-up or PXG-064) must add them back per `docs/ERROR_CODES.md` → Adding New Error Codes. A registry/enum parity test (`ErrorCodesDocumentationTest`) is added on `chore/error-registry`.
 - PXG-054 (2026-11-24): `/admin/auth/me` now uses `AuthenticatedAdmin`; a token without a valid subject or email gets the standard 401 problem `PROXIGAZ-401-001` instead of an empty 401. `LoggingNotificationChannel` masks client phone numbers (`+237*******22`); message bodies are still logged, which matters once they carry confirmation codes (ADR 0007) — revisit with PXG-030. CI and release no longer start an unused `postgres` service.
@@ -182,8 +183,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 
 ## Next recommended action
 
-1. Open and merge the `working/PXG-062` PR (PXG-061 merged in #31). The follow-up branch `chore/error-registry` (Qodana fixes, registry trim, registry parity test) should be reviewed and merged separately.
-2. Choose and provision a staging environment (requirements in `docs/RELEASE_AND_DEPLOYMENT.md` → Pilot deployment). Without it, no sprint release can be completed under the release policy, and PXG-063's runner has nothing to run against.
-3. When staging exists: add the `PROXIGAZ_SCENARIO_ADMIN_*` secrets to the GitHub `staging` environment and run `API scenarios (remote)` to close PXG-063.
-4. Merge the stacked branches in order: `working/PXG-016`, `-065`, `-017`, `-020`, `-021`, `-066`, `-067`. Every Sprint 1 task is then done; the exit criteria still need the scenario run on staging with a tagged image (PXG-063, blocked on a host) and the contract C1 release.
-5. Complete Epic 1.2+ ( PXG-017, PXG-020/021, PXG-066/067).
+1. Merge `working/PXG-081` to `main` after its checks pass.
+2. Add `docs/releases/v0.2.0.md` and run `.github/workflows/release.yml` from `main` with version `0.2.0`; set `STAGING_API_URL` so the versioned OpenAPI contract includes Render's HTTPS URL.
+3. Deploy the exact published image digest to Render with the `staging` profile, rerun `API scenarios (remote)`, and retain its artifact as tagged-image acceptance evidence.
+4. Confirm the staging database has an off-host backup and a verified restore procedure; then approve `release-approval` to publish the annotated tag and C1 OpenAPI contract.
