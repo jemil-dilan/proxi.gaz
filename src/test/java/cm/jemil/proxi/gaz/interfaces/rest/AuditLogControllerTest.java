@@ -19,7 +19,7 @@ import cm.jemil.proxi.gaz.domain.shared.PageData;
 import cm.jemil.proxi.gaz.domain.shared.UserId;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.AuditTargetTypeDTO;
 import java.time.Instant;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -64,7 +64,7 @@ class AuditLogControllerTest {
     assertThat(dto.getTargetType()).isEqualTo("VENDOR");
     assertThat(dto.getTargetId()).isEqualTo(vendorId);
     assertThat(dto.getMetadata()).containsEntry("changedFields", List.of("name"));
-    assertThat(dto.getCreatedAt()).isEqualTo(LocalDateTime.parse("2026-11-18T10:15:30"));
+    assertThat(dto.getCreatedAt()).isEqualTo(OffsetDateTime.parse("2026-11-18T10:15:30Z"));
   }
 
   @Test

@@ -61,7 +61,7 @@ import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorWriteDTO;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -316,7 +316,7 @@ class VendorControllerTest {
     authenticateVendor();
     var id = VendorOfferId.generate();
     var request = new VendorBrandAvailabilityDTO(true);
-    request.setAvailableUntil(LocalDateTime.parse("2026-11-25T23:00:00"));
+    request.setAvailableUntil(OffsetDateTime.parse("2026-11-26T01:00:00+02:00"));
 
     controller.setOwnVendorBrandAvailability(id.value(), request);
 
@@ -450,7 +450,7 @@ class VendorControllerTest {
             .unitPrice(new MoneyDTO(BigDecimal.valueOf(6500), MoneyDTO.CurrencyEnum.XAF))
             .deliveryFee(new MoneyDTO(BigDecimal.valueOf(500), MoneyDTO.CurrencyEnum.XAF))
             .total(new MoneyDTO(BigDecimal.valueOf(7000), MoneyDTO.CurrencyEnum.XAF))
-            .quotedAt(LocalDateTime.parse("2026-11-25T12:00:00"));
+            .quotedAt(OffsetDateTime.parse("2026-11-25T12:00:00Z"));
 
     QuoteRequestDTO quoteRequestDTO = new QuoteRequestDTO(id.value(), true, false);
     QuoteUseCase.Query query =
@@ -473,7 +473,7 @@ class VendorControllerTest {
     assertThat(body.getDeliveryFee().getValue()).isEqualByComparingTo("500");
     assertThat(body.getTotal().getValue()).isEqualByComparingTo("7000");
     assertThat(body.getTotal().getCurrency()).isEqualTo(MoneyDTO.CurrencyEnum.XAF);
-    assertThat(body.getQuotedAt()).isEqualTo(LocalDateTime.parse("2026-11-25T12:00:00"));
+    assertThat(body.getQuotedAt()).isEqualTo(OffsetDateTime.parse("2026-11-25T12:00:00Z"));
     var captor = ArgumentCaptor.forClass(QuoteUseCase.Query.class);
     verify(quoteUseCase).execute(captor.capture());
     assertThat(captor.getValue())

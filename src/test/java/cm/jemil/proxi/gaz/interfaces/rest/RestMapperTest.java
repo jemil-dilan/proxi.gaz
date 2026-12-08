@@ -27,6 +27,9 @@ import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.MoneyDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.PhoneNumberDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorWriteDTO;
 import cm.jemil.proxi.gaz.infrastructure.persistence.JpaPhoneNumber;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +38,16 @@ class RestMapperTest {
   private final RestMapper restMapper = new RestMapperImpl();
 
   private static final UUID DEMO_ID = UUID.fromString("11111111-2222-3333-4444-555555555555");
+
+  @Test
+  void instantToOffsetDateTime_shouldPreserveTheUtcOffset() {
+    var instant = Instant.parse("2026-12-08T12:55:29.324Z");
+
+    var result = restMapper.mapInstantToOffsetDateTime(instant);
+
+    assertThat(result).isEqualTo(OffsetDateTime.ofInstant(instant, ZoneOffset.UTC));
+    assertThat(result.toString()).isEqualTo("2026-12-08T12:55:29.324Z");
+  }
 
   @Test
   void toCommand_shouldMapCreateDtoToCommand() {

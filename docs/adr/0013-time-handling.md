@@ -18,4 +18,4 @@ All timestamps are `TIMESTAMPTZ` in UTC. The API uses ISO-8601 UTC. Display in A
 
 ## Implementation state
 
-**Partly done** — `TIMESTAMPTZ` everywhere and the `Clock` port with `SystemClock`/`FakeClock` (PXG-008). **Gap:** the generator uses `java8-localdatetime`, so API date-times are UTC but sent without an offset (`2026-11-18T10:15:30`, no `Z`). Switching to `OffsetDateTime` changes the wire format; schedule it before contract milestone C1.
+**Implemented (PXG-081)** — `TIMESTAMPTZ` everywhere, the `Clock` port with `SystemClock`/`FakeClock` (PXG-008), and offset-aware API date-times. OpenAPI generation uses Java `OffsetDateTime`; domain `Instant` values are serialized in UTC with `Z`, and offset-bearing request values are converted to the same instant before entering the domain. The wire format now conforms to the contract's `date-time` / RFC 3339 semantics.
