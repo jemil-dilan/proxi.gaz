@@ -359,7 +359,7 @@ Acceptance criteria
 ---
 
 ## Sprint 2a — Order Flow, vertical slice (no push, no fallback)
-**Status:** Ready; next task **PXG-068 — Order, offer, and event migrations**.
+**Status:** In progress; next task **PXG-069 — Extend order and offer state machines**.
 **Gate:** **G1 was explicitly waived** before PXG-022 (see `status.md` and ADR 0001).
 **Goal:** A client creates an order; the vendor sees the offer (by polling), accepts or refuses; the client tracks the result with a token.
 **Duration estimate:** ~1.5–2 weeks. **Milestone:** contract **C2**.
@@ -393,7 +393,7 @@ Acceptance criteria
 
 | ID | Status | Task | Details | Est. |
 |---|---|---|---|---|
-| PXG-068 | ⬜ | Order/offer/event migrations | see below | M |
+| PXG-068 | ✅ | Order/offer/event migrations | see below; delivered in `v-14-order-schema.xml` with empty-table safety checks and rollback guard | M |
 | PXG-069 | ⬜ | Extend state machines | see below | M |
 | PXG-022 | ⬜ | Order creation use case | see below | L |
 | PXG-023 | ⬜ | Max 2 active orders + rate limiting | see below | L |
@@ -401,10 +401,10 @@ Acceptance criteria
 | PXG-025 | ⬜ | Tracking by token | see below | M |
 | PXG-070 | ⬜ | Client cancel | see below | M |
 
-**PXG-068 ⬜ Order, offer, event migrations** (M)
-- Create `t_orders`, `t_order_offers`, `t_order_events` exactly as Analysis §4.3 (including `public_ref`, `tracking_token_hash`, `active_slot`, partial unique indexes, `version`). Status and event types as constrained text (CHECK) for easy evolution.
-- Rollback migration tested; seeds include no orders.
-- Tests: I the partial unique indexes reject a second `PROPOSED` offer per order and a third active order per phone.
+**PXG-068 ✅ Order, offer, event migrations** (M) — *done 2026-12-09*
+- Evolve the legacy `t_orders`, `t_order_offers`, and `t_order_events` tables to Analysis §4.3 (including `public_ref`, hashed `tracking_token`, `active_slot`, partial unique indexes, `version`, event actor/type/metadata). Status and event values are constrained text for safe evolution.
+- Forward migration halts if any legacy order, offer, or event rows exist because the old order table stored tracking tokens in plaintext; rollback halts when evolved order data exists.
+- Tests: data tests verify legacy-row refusal, safe rollback, one proposed offer per order, and at most two active-order slots per phone.
 
 **PXG-069 ⬜ Extend state machines** (M)
 - Update `OrderStatus` to `EN_ATTENTE, CONFIRMEE, EN_COURS, LIVREE, LIVREE_VERIFIEE, EXPIREE, ANNULEE, ECHOUEE` and the transition table of Analysis §4.1; add `OfferStatus` machine; `TerminalReason` enum (`ATTEMPTS_EXHAUSTED`, `NO_ELIGIBLE_VENDOR`, `PICKUP_NO_FALLBACK`, `CLIENT_CANCELLED`, `ADMIN_CANCELLED`, `VENDOR_WITHDREW`, `DELIVERY_TIMEOUT`).
