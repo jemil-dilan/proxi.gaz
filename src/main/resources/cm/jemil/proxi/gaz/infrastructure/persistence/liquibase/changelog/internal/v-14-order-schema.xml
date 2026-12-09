@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+	xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+	<changeSet id="PXG-068:1" author="Jemil-Dilan">
+		<preConditions onFail="HALT" onError="HALT"
+			onFailMessage="PXG-068 migration requires empty legacy order tables; inspect or convert existing rows before retrying.">
+			<sqlCheck expectedResult="0">SELECT COUNT(*) FROM t_orders</sqlCheck>
+			<sqlCheck expectedResult="0">SELECT COUNT(*) FROM t_order_offers</sqlCheck>
+			<sqlCheck expectedResult="0">SELECT COUNT(*) FROM t_order_events</sqlCheck>
+		</preConditions>
+		<comment>Evolve the unused legacy order tables to the Cadrage v2.0
+			model.
+			The legacy tracking token was stored in clear text; do not
+			migrate any
+			rows because the order flow has not shipped.</comment>
+		<sqlFile path="v-14-order-schema.sql"
+			relativeToChangelogFile="true" splitStatements="true"
+			endDelimiter=";" />
+		<sql splitStatements="false">
+			CREATE FUNCTION
+			proxigaz_reject_order_event_mutation()
+			RETURNS trigger LANGUAGE
+			plpgsql AS $$
+			BEGIN
+			RAISE EXCEPTION 't_order_events is append-only';
+			END;
+			$$
+		</sql>
+		<sql>
+			CREATE TRIGGER trg_order_events_immutable
+			BEFORE UPDATE OR DELETE
+			ON t_order_events
+			FOR EACH ROW EXECUTE FUNCTION
+			proxigaz_reject_order_event_mutation()
+		</sql>
+
+		<rollback>
+			<sql splitStatements="false">
+				DO $$
+				BEGIN
+				IF EXISTS (SELECT 1 FROM t_orders)
+				OR EXISTS (SELECT 1 FROM t_order_offers)
+				OR EXISTS (SELECT 1 FROM
+				t_order_events) THEN
+				RAISE EXCEPTION 'PXG-068 rollback requires empty
+				order tables; restore a
+				backup or roll forward';
+				END IF;
+				END;
+				$$
+			</sql>
+			<sql>
+				DROP TRIGGER trg_order_events_immutable ON t_order_events
+			</sql>
+			<sql>DROP FUNCTION proxigaz_reject_order_event_mutation()</sql>
+			<sqlFile path="v-14-order-schema-rollback.sql"
+				relativeToChangelogFile="true" splitStatements="true"
+				endDelimiter=";" />
+		</rollback>
+	</changeSet>
+
+</databaseChangeLog>
