@@ -8,8 +8,9 @@ Backend API for a neighborhood gas-cylinder ordering pilot (Cameroon). Clients r
 |------|--------|
 | Manual demand/vendor test | Go by explicit user waiver — Sprint 0 coding unblocked |
 | Sprint 0 — Foundations | Done (`PXG-001`–`PXG-011`) |
-| Sprint 1 — Vendor & Catalog | In progress (`PXG-013`–`PXG-015`, `PXG-054`–`PXG-067` implemented; `PXG-063` staging scenario passed on 2026-12-08 against Render's `staging` profile; PXG-081 implements offset-aware timestamps on its task branch; merge and tagged-image C1 release remain) |
-| Sprints 2–4 | Not started |
+| Sprint 1 — Vendor & Catalog | Done (`v0.2.0` / C1 released; post-release staging scenario passed 48/48 requests) |
+| Sprint 2 — Order Flow | Ready to start with `PXG-068` |
+| Sprints 3–4 | Not started |
 
 Authoritative checklist: [`status.md`](status.md). Sprint breakdown: [`docs/ProxiGaz_Sprint_Plan.md`](docs/ProxiGaz_Sprint_Plan.md). How to work on tasks: [`docs/ProxiGaz_Implementation_Guideline.md`](docs/ProxiGaz_Implementation_Guideline.md).
 
@@ -40,7 +41,7 @@ Authoritative checklist: [`status.md`](status.md). Sprint breakdown: [`docs/Prox
 
 Admin login (AUTH-01) includes JWT auth plus PXG-059 hardening (email+IP lockout → `429` / `Retry-After`, roles on `/admin/auth/me`, password `minLength`). Vendor management (VEN-01–03) and vendor session validation/rotation are implemented. Vendor brands/availability, production geo search, orders, fallback, and reviews are **not** implemented yet — see `status.md` use-case table.
 
-Sprint delivery policy: every completed sprint closes with a staging deployment, release notes, and an annotated SemVer tag. The release workflow builds the image with Jib and publishes it to Docker Hub and GHCR; **no staging environment is provisioned yet**. Production promotion follows acceptance. See [`docs/RELEASE_AND_DEPLOYMENT.md`](docs/RELEASE_AND_DEPLOYMENT.md).
+Sprint delivery policy: every completed sprint closes with a staging deployment, release notes, and an annotated SemVer tag. Sprint 1 shipped as `v0.2.0` and passed its post-release staging API scenario. The release workflow builds the image with Jib and publishes it to Docker Hub and GHCR. Production promotion follows acceptance. See [`docs/RELEASE_AND_DEPLOYMENT.md`](docs/RELEASE_AND_DEPLOYMENT.md).
 
 Architecture decisions are recorded as ADRs in [`docs/adr/`](docs/adr/README.md).
 
