@@ -14,6 +14,7 @@ import cm.jemil.proxi.gaz.domain.RateLimitedException;
 import cm.jemil.proxi.gaz.domain.brand.BrandAlreadyExistsException;
 import cm.jemil.proxi.gaz.domain.demo.DemoAlreadyExistsException;
 import cm.jemil.proxi.gaz.domain.demo.DemoNotFoundException;
+import cm.jemil.proxi.gaz.domain.order.InvalidOfferStatusTransitionException;
 import cm.jemil.proxi.gaz.domain.order.InvalidOrderStatusTransitionException;
 import cm.jemil.proxi.gaz.domain.user.EmailAlreadyUsedException;
 import cm.jemil.proxi.gaz.domain.user.InvalidAdminTokenException;
@@ -174,16 +175,16 @@ class DomainExceptionTranslator {
           BrandAlreadyExistsException _,
           VendorOfferAlreadyExistsException _,
           EmailAlreadyUsedException _,
-          BrandUnavailableException _ ->
+          BrandUnavailableException _,
+          InvalidOrderStatusTransitionException _,
+          InvalidOfferStatusTransitionException _ ->
           HttpStatus.CONFLICT;
       case BrandNotUsableException _ -> HttpStatus.UNPROCESSABLE_CONTENT;
       case InvalidCredentialsException _,
           InvalidVendorSessionException _,
           InvalidAdminTokenException _ ->
           HttpStatus.UNAUTHORIZED;
-      case FieldsExtractionCodeNotSupported _,
-          InvalidOrderStatusTransitionException _,
-          InvalidDomainValueException _ ->
+      case FieldsExtractionCodeNotSupported _, InvalidDomainValueException _ ->
           HttpStatus.BAD_REQUEST;
       default -> HttpStatus.INTERNAL_SERVER_ERROR;
     };

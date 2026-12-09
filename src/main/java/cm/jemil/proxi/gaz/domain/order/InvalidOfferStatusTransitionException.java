@@ -1,0 +1,17 @@
+/*
+ * Copyright (c) 2026 ProxiGaz
+ * All rights reserved.
+ */
+package cm.jemil.proxi.gaz.domain.order;
+
+import cm.jemil.proxi.gaz.domain.DomainException;
+import cm.jemil.proxi.gaz.domain.ErrorCodes;
+
+public class InvalidOfferStatusTransitionException extends DomainException {
+
+  public InvalidOfferStatusTransitionException(OfferStatus from, OfferStatus to) {
+    super(
+        ErrorCodes.PROXIGAZ_409_014,
+        "cannot transition from %s to %s".formatted(from.name(), to.name()));
+  }
+}
