@@ -8,6 +8,7 @@ import cm.jemil.proxi.gaz.application.outbound.DomainEventPublisher;
 import cm.jemil.proxi.gaz.domain.demo.DemoCreatedEvent;
 import cm.jemil.proxi.gaz.domain.demo.DemoDeletedEvent;
 import cm.jemil.proxi.gaz.domain.demo.DemoUpdatedEvent;
+import cm.jemil.proxi.gaz.domain.order.OfferCreatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -40,6 +41,16 @@ class LoggingDomainEventPublisher implements DomainEventPublisher {
   @Override
   public void publishDemoDeletedEvent(DemoDeletedEvent event) {
     log.info("{{\"eventType\":\"DEMO_DELETED\",\"eventId\":\"{}\"}}", event.id().value());
+    applicationEventPublisher.publishEvent(event);
+  }
+
+  @Override
+  public void publishOfferCreatedEvent(OfferCreatedEvent event) {
+    log.info(
+        "{{\"eventType\":\"OFFER_CREATED\",\"orderId\":\"{}\",\"offerId\":\"{}\",\"vendorId\":\"{}\"}}",
+        event.orderId().value(),
+        event.offerId().value(),
+        event.vendorId().value());
     applicationEventPublisher.publishEvent(event);
   }
 }

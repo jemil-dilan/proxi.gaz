@@ -86,6 +86,8 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers(HttpMethod.POST, Constants.PATH_ORDERS_QUOTE)
                     .permitAll()
+                    .requestMatchers(HttpMethod.POST, Constants.PATH_ORDERS)
+                    .permitAll()
                     .requestMatchers(Constants.PATH_ADMIN_AUTH_ROLE)
                     .hasAuthority(Scopes.ADMIN)
                     .requestMatchers(Constants.PATH_ADMIN_VENDORS)

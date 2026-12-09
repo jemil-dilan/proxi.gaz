@@ -12,6 +12,7 @@ import cm.jemil.proxi.gaz.application.outbound.Configurations;
 import cm.jemil.proxi.gaz.application.outbound.DemoRepository;
 import cm.jemil.proxi.gaz.application.outbound.DomainEventPublisher;
 import cm.jemil.proxi.gaz.application.outbound.GeoQueryPort;
+import cm.jemil.proxi.gaz.application.outbound.OrderRepository;
 import cm.jemil.proxi.gaz.application.outbound.PasswordVerifier;
 import cm.jemil.proxi.gaz.application.outbound.RateLimiter;
 import cm.jemil.proxi.gaz.application.outbound.ReferenceGenerator;
@@ -27,6 +28,7 @@ import cm.jemil.proxi.gaz.application.outbound.VendorSessionTokenHasher;
 import cm.jemil.proxi.gaz.application.usecase.AddVendorOfferUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateBrandUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateDemoUseCase;
+import cm.jemil.proxi.gaz.application.usecase.CreateOrderUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateVendorUseCase;
 import cm.jemil.proxi.gaz.application.usecase.DeleteDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.FindNearbyVendorsUseCase;
@@ -274,9 +276,19 @@ public class ProxiGazBeans {
       @Value("${proxigaz.admin.bootstrap.password:}") String bootstrapPassword,
       @Value("${proxigaz.search.radius-meters:5000}") int searchRadiusMeters,
       @Value("${proxigaz.search.radius-max-meters:15000}") int searchRadiusMaxMeters,
-      @Value("${proxigaz.nearby.rate-limit-per-minute:100}") int nearbyRateLimitPerMinute) {
+      @Value("${proxigaz.nearby.rate-limit-per-minute:100}") int nearbyRateLimitPerMinute,
+      @Value("${proxigaz.orders.offer-ttl-seconds:600}") long orderOfferTtlSeconds,
+      @Value("${proxigaz.orders.create-rate-limit-per-ip-per-hour:10}")
+          int orderCreateRateLimitPerIpPerHour,
+      @Value("${proxigaz.orders.create-rate-limit-per-phone-per-hour:5}")
+          int orderCreateRateLimitPerPhonePerHour) {
     if (nearbyRateLimitPerMinute < 1) {
       throw new IllegalStateException("PROXIGAZ_NEARBY_RATE_LIMIT_PER_MINUTE must be at least 1");
+    }
+    if (orderOfferTtlSeconds < 1
+        || orderCreateRateLimitPerIpPerHour < 1
+        || orderCreateRateLimitPerPhonePerHour < 1) {
+      throw new IllegalStateException("order TTL and rate limits must be at least 1");
     }
     return new ConfigurationsImpl(
         accessTokenTtl,
@@ -286,7 +298,10 @@ public class ProxiGazBeans {
         bootstrapPassword,
         searchRadiusMeters,
         searchRadiusMaxMeters,
-        nearbyRateLimitPerMinute);
+        nearbyRateLimitPerMinute,
+        orderOfferTtlSeconds,
+        orderCreateRateLimitPerIpPerHour,
+        orderCreateRateLimitPerPhonePerHour);
   }
 
   @Bean
@@ -298,6 +313,27 @@ public class ProxiGazBeans {
       Clock clock) {
     return new QuoteUseCase(
         vendorOfferRepository, vendorRepository, configurations, rateLimiter, clock);
+  }
+
+  @Bean
+  public CreateOrderUseCase createOrderUseCase(
+      OrderRepository orderRepository,
+      VendorOfferRepository vendorOfferRepository,
+      VendorRepository vendorRepository,
+      Configurations configurations,
+      RateLimiter rateLimiter,
+      Clock clock,
+      UnitOfWork unitOfWork,
+      DomainEventPublisher domainEventPublisher) {
+    return new CreateOrderUseCase(
+        orderRepository,
+        vendorOfferRepository,
+        vendorRepository,
+        configurations,
+        rateLimiter,
+        clock,
+        unitOfWork,
+        domainEventPublisher);
   }
 
   @Bean

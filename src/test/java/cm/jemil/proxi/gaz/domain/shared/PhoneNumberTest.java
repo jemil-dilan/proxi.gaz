@@ -9,8 +9,24 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cm.jemil.proxi.gaz.domain.InvalidDomainValueException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class PhoneNumberTest {
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {"+237699002001", "237 699 002 001", "00237699002001", "699002001", "0699002001"})
+  void fromClientInput_normalizesSupportedCameroonFormats(String input) {
+    assertThat(PhoneNumber.fromClientInput(input).value()).isEqualTo("+237699002001");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"", "69900200", "899002001", "+234699002001", "abc"})
+  void fromClientInput_rejectsUnsupportedNumbers(String input) {
+    assertThatThrownBy(() -> PhoneNumber.fromClientInput(input))
+        .isInstanceOf(InvalidDomainValueException.class);
+  }
 
   @Test
   void from_shouldTrimSurroundingWhitespace() {

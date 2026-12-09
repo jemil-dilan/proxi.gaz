@@ -27,7 +27,13 @@ public record ProblemDetail(
     @JsonProperty("detail") String detail,
     @JsonProperty("instance") String instance,
     @JsonProperty("timestamp") Instant timestamp,
-    @JsonProperty("errors") List<Map<String, String>> errors) {
+    @JsonProperty("errors") List<Map<String, String>> errors,
+    @JsonProperty("currentQuote") Map<String, Object> currentQuote) {
+
+  public ProblemDetail withCurrentQuote(Map<String, Object> value) {
+    return new ProblemDetail(
+        type, title, status, code, correlationId, detail, instance, timestamp, errors, value);
+  }
 
   public static ProblemDetailBuilder builder() {
     return new ProblemDetailBuilder();
@@ -43,6 +49,7 @@ public record ProblemDetail(
     private String instance;
     private Instant timestamp;
     private List<Map<String, String>> errors;
+    private Map<String, Object> currentQuote;
 
     public ProblemDetailBuilder type(String type) {
       this.type = type;
@@ -89,9 +96,23 @@ public record ProblemDetail(
       return this;
     }
 
+    public ProblemDetailBuilder currentQuote(Map<String, Object> currentQuote) {
+      this.currentQuote = currentQuote;
+      return this;
+    }
+
     public ProblemDetail build() {
       return new ProblemDetail(
-          type, title, status, code, correlationId, detail, instance, timestamp, errors);
+          type,
+          title,
+          status,
+          code,
+          correlationId,
+          detail,
+          instance,
+          timestamp,
+          errors,
+          currentQuote);
     }
   }
 }
