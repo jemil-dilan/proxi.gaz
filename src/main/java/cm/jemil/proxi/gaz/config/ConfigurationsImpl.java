@@ -18,6 +18,9 @@ public class ConfigurationsImpl implements Configurations {
   private final int searchRadiusMeters;
   private final int searchRadiusMaxMeters;
   private final int nearbyRateLimitPerMinute;
+  private final long orderOfferTtlSeconds;
+  private final int orderCreateRateLimitPerIpPerHour;
+  private final int orderCreateRateLimitPerPhonePerHour;
 
   @Override
   public Duration accessTokenTtl() {
@@ -57,5 +60,20 @@ public class ConfigurationsImpl implements Configurations {
   @Override
   public int nearbyRateLimitPerMinute() {
     return nearbyRateLimitPerMinute;
+  }
+
+  @Override
+  public long orderOfferTtlSeconds() {
+    return orderOfferTtlSeconds;
+  }
+
+  @Override
+  public int orderCreateRateLimitPerIpPerHour() {
+    return orderCreateRateLimitPerIpPerHour;
+  }
+
+  @Override
+  public int orderCreateRateLimitPerPhonePerHour() {
+    return orderCreateRateLimitPerPhonePerHour;
   }
 }

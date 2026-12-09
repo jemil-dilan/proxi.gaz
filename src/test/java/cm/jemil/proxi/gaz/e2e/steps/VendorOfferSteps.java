@@ -155,7 +155,9 @@ public class VendorOfferSteps implements En {
           var response =
               post(httpClient, offerBody(brand, sizeKg, withExchange, withoutExchange, future()));
           assertThat(response.statusCode()).as(response.asString()).isEqualTo(201);
-          lastOffer = fetchOffer(httpClient, offerVendorId, response.jsonPath().getString("newId"));
+          var newOfferId = response.jsonPath().getString("newId");
+          httpClient.setLastOfferId(UUID.fromString(newOfferId));
+          lastOffer = fetchOffer(httpClient, offerVendorId, newOfferId);
         });
 
     When(
