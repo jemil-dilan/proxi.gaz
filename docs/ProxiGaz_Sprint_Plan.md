@@ -359,7 +359,7 @@ Acceptance criteria
 ---
 
 ## Sprint 2a — Order Flow, vertical slice (no push, no fallback)
-**Status:** In progress; next task **PXG-069 — Extend order and offer state machines**.
+**Status:** In progress; next task **PXG-022 — Order creation use case**.
 **Gate:** **G1 was explicitly waived** before PXG-022 (see `status.md` and ADR 0001).
 **Goal:** A client creates an order; the vendor sees the offer (by polling), accepts or refuses; the client tracks the result with a token.
 **Duration estimate:** ~1.5–2 weeks. **Milestone:** contract **C2**.
@@ -394,7 +394,7 @@ Acceptance criteria
 | ID | Status | Task | Details | Est. |
 |---|---|---|---|---|
 | PXG-068 | ✅ | Order/offer/event migrations | see below; delivered in `v-14-order-schema.xml` with empty-table safety checks and rollback guard | M |
-| PXG-069 | ⬜ | Extend state machines | see below | M |
+| PXG-069 | ✅ | Extend state machines | see below; completed 2026-12-09 | M |
 | PXG-022 | ⬜ | Order creation use case | see below | L |
 | PXG-023 | ⬜ | Max 2 active orders + rate limiting | see below | L |
 | PXG-024 | ⬜ | Price snapshot | see below | M |
@@ -406,10 +406,10 @@ Acceptance criteria
 - Forward migration halts if any legacy order, offer, or event rows exist because the old order table stored tracking tokens in plaintext; rollback halts when evolved order data exists.
 - Tests: data tests verify legacy-row refusal, safe rollback, one proposed offer per order, and at most two active-order slots per phone.
 
-**PXG-069 ⬜ Extend state machines** (M)
-- Update `OrderStatus` to `EN_ATTENTE, CONFIRMEE, EN_COURS, LIVREE, LIVREE_VERIFIEE, EXPIREE, ANNULEE, ECHOUEE` and the transition table of Analysis §4.1; add `OfferStatus` machine; `TerminalReason` enum (`ATTEMPTS_EXHAUSTED`, `NO_ELIGIBLE_VENDOR`, `PICKUP_NO_FALLBACK`, `CLIENT_CANCELLED`, `ADMIN_CANCELLED`, `VENDOR_WITHDREW`, `DELIVERY_TIMEOUT`).
-- Illegal transitions throw a domain error mapped to 409.
-- Tests: U every allowed transition passes, every other pair of statuses is rejected (table-driven).
+**PXG-069 ✅ Extend state machines** (M) — *done 2026-12-09*
+- `OrderStatus` uses persisted values `EN_ATTENTE, CONFIRMEE, EN_COURS, LIVREE, LIVREE_VERIFIEE, EXPIREE, ANNULEE, ECHOUEE` and the Analysis §4.1 transition table, including `EN_ATTENTE → EN_ATTENTE` for fallback. Added `OfferStatus` transitions from Analysis §4.2 and `TerminalReason` (`ATTEMPTS_EXHAUSTED`, `NO_ELIGIBLE_VENDOR`, `PICKUP_NO_FALLBACK`, `CLIENT_CANCELLED`, `ADMIN_CANCELLED`, `VENDOR_WITHDREW`, `DELIVERY_TIMEOUT`).
+- Illegal order and offer transitions now map to HTTP 409 `PROXIGAZ-409-014`.
+- Tests: table-driven coverage verifies every order and offer status pair; translator tests verify the 409 problem response.
 
 **PXG-022 ⬜ Order creation use case** (L)
 - Input: `clientPhone`, `brandLinkId`, `hasEmptyBottle`, `isPickup`, `clientLocation?`, `clientLandmark?` (3–200 chars, required for delivery), `quotedTotal`.

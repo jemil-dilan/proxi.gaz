@@ -9,30 +9,35 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Order lifecycle statuses from the MVP specification (French labels preserved for persistence /
- * UI).
- */
+/** Order lifecycle states and transitions from Analysis §4.1. */
 public enum OrderStatus {
-  PENDING("En attente"),
-  CONFIRMED("Confirmée"),
-  IN_PROGRESS("En cours"),
-  DELIVERED("Livrée"),
-  DELIVERED_VERIFIED("Livrée & Vérifiée"),
-  EXPIRED("Expirée"),
-  CANCELLED("Annulée"),
-  FAILED("Échouée");
+  EN_ATTENTE("En attente"),
+  CONFIRMEE("Confirmée"),
+  EN_COURS("En cours"),
+  LIVREE("Livrée"),
+  LIVREE_VERIFIEE("Livrée & Vérifiée"),
+  EXPIREE("Expirée"),
+  ANNULEE("Annulée"),
+  ECHOUEE("Échouée");
 
   private static final Map<OrderStatus, Set<OrderStatus>> ALLOWED =
       Map.of(
-          PENDING, EnumSet.of(CONFIRMED, EXPIRED, CANCELLED, FAILED),
-          CONFIRMED, EnumSet.of(IN_PROGRESS, CANCELLED),
-          IN_PROGRESS, EnumSet.of(DELIVERED, FAILED),
-          DELIVERED, EnumSet.of(DELIVERED_VERIFIED),
-          DELIVERED_VERIFIED, EnumSet.noneOf(OrderStatus.class),
-          EXPIRED, EnumSet.noneOf(OrderStatus.class),
-          CANCELLED, EnumSet.noneOf(OrderStatus.class),
-          FAILED, EnumSet.noneOf(OrderStatus.class));
+          EN_ATTENTE,
+          EnumSet.of(EN_ATTENTE, CONFIRMEE, EXPIREE, ANNULEE, ECHOUEE),
+          CONFIRMEE,
+          EnumSet.of(EN_COURS, ANNULEE, ECHOUEE),
+          EN_COURS,
+          EnumSet.of(LIVREE, ECHOUEE),
+          LIVREE,
+          EnumSet.of(LIVREE_VERIFIEE),
+          LIVREE_VERIFIEE,
+          EnumSet.noneOf(OrderStatus.class),
+          EXPIREE,
+          EnumSet.noneOf(OrderStatus.class),
+          ANNULEE,
+          EnumSet.noneOf(OrderStatus.class),
+          ECHOUEE,
+          EnumSet.noneOf(OrderStatus.class));
 
   private final String label;
 
