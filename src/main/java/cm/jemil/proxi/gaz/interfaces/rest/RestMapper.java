@@ -424,6 +424,8 @@ interface RestMapper {
   @Mapping(target = "name", source = "name")
   @Mapping(target = "isStation", source = "isStation")
   @Mapping(target = "distanceMeters", source = "distanceMeters")
+  @Mapping(target = "latitude", source = "latitude")
+  @Mapping(target = "longitude", source = "longitude")
   @Mapping(target = "deliveryFeeType", source = "deliveryFeeType")
   @Mapping(target = "deliveryFeeAmount", source = "deliveryFeeAmount")
   @Mapping(target = "addressText", source = "addressText")
