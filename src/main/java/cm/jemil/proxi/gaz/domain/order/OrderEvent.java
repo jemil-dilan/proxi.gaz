@@ -25,7 +25,13 @@ public record OrderEvent(
 
   public enum Type {
     ORDER_CREATED,
-    OFFER_CREATED
+    OFFER_CREATED,
+    VENDOR_ACCEPTED,
+    DELIVERY_STARTED,
+    HANDOVER_CONFIRMED,
+    CODE_REJECTED,
+    CLIENT_CANCELLED,
+    CLIENT_CONFIRMED_RECEPTION
   }
 
   public enum ActorType {

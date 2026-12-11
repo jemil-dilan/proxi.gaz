@@ -549,6 +549,251 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
+  /orders/{publicRef}:
+    get:
+      tags:
+        - "Order"
+      summary: "Track an order from its one-time tracking token"
+      description: "Public. Identifies the order by its public reference plus the one-time tracking token returned at creation (only the token's SHA-256 hash is stored). An unknown reference and a wrong token are deliberately indistinguishable (`PROXIGAZ-404-005`). Always `no-store`."
+      operationId: "trackOrder"
+      security: []
+      parameters:
+        - name: "publicRef"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            minLength: 6
+            maxLength: 8
+            pattern: "^[0-9A-HJKMNP-TV-Z]+$"
+        - name: "X-Tracking-Token"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            minLength: 32
+      responses:
+        "200":
+          description: "Current order state"
+          headers:
+            Cache-Control:
+              description: "Always `no-store`: the token identifies the order"
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingOrderDTO"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /orders/{publicRef}/cancel:
+    post:
+      tags:
+        - "Order"
+      summary: "Cancel an order before it is out for delivery"
+      description: "Public with the tracking token. Allowed while `EN_ATTENTE` or `CONFIRMEE`; anything else is `PROXIGAZ-409-014`. The open offer (`PROPOSED` or `ACCEPTED`) becomes `CANCELLED` and the active slot is freed. Always `no-store`."
+      operationId: "cancelOrder"
+      security: []
+      parameters:
+        - name: "publicRef"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            minLength: 6
+            maxLength: 8
+            pattern: "^[0-9A-HJKMNP-TV-Z]+$"
+        - name: "X-Tracking-Token"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            minLength: 32
+      responses:
+        "204":
+          description: "Order cancelled"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /orders/{publicRef}/reception:
+    post:
+      tags:
+        - "Order"
+      summary: "Client confirms reception of the bottle"
+      description: "Public with the tracking token. Allowed only from `LIVREE`; moves the order to `LIVREE_VERIFIEE`, which unlocks the future review. After 24 hours without confirmation the order auto-closes as `LIVREE` (review stays locked). Always `no-store`."
+      operationId: "confirmReception"
+      security: []
+      parameters:
+        - name: "publicRef"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            minLength: 6
+            maxLength: 8
+            pattern: "^[0-9A-HJKMNP-TV-Z]+$"
+        - name: "X-Tracking-Token"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            minLength: 32
+      responses:
+        "204":
+          description: "Reception confirmed"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /vendor/orders:
+    get:
+      tags:
+        - "Vendor"
+      summary: "List the orders addressed to me or confirmed by me"
+      description: "Returns a 0-based page of orders whose current `PROPOSED` offer is addressed to this vendor, plus orders this vendor has confirmed. Newest first. The vendor comes from the session, never from the request. Always `no-store`."
+      operationId: "listOwnVendorOrders"
+      security:
+        - vendorSessionAuth: []
+      parameters:
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 0
+            default: 0
+        - name: "size"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: "My orders"
+          headers:
+            Cache-Control:
+              description: "Always `no-store`: order state changes"
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VendorOrderPageDTO"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /vendor/orders/{publicRef}/accept:
+    post:
+      tags:
+        - "Vendor"
+      summary: "Accept the order proposed to me"
+      description: "Allowed while the order is `EN_ATTENTE` and its current `PROPOSED` offer is addressed to this vendor and not expired: the order becomes `CONFIRMEE` (`confirmed_vendor_id` and `final_total` set) and the offer `ACCEPTED`. Anything else is `PROXIGAZ-409-014`; an order not addressed to this vendor is `PROXIGAZ-404-005`. Every call is recorded in the append-only order events."
+      operationId: "acceptOwnVendorOrder"
+      security:
+        - vendorSessionAuth: []
+      parameters:
+        - name: "publicRef"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            minLength: 6
+            maxLength: 8
+            pattern: "^[0-9A-HJKMNP-TV-Z]+$"
+      responses:
+        "204":
+          description: "Order accepted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /vendor/orders/{publicRef}/start:
+    post:
+      tags:
+        - "Vendor"
+      summary: "Start the delivery or the pickup preparation"
+      description: "Allowed only from `CONFIRMEE` and only by the confirmed vendor: the order becomes `EN_COURS`. Anything else is `PROXIGAZ-409-014`; an order not confirmed by this vendor is `PROXIGAZ-404-005`."
+      operationId: "startOwnVendorOrder"
+      security:
+        - vendorSessionAuth: []
+      parameters:
+        - name: "publicRef"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            minLength: 6
+            maxLength: 8
+            pattern: "^[0-9A-HJKMNP-TV-Z]+$"
+      responses:
+        "204":
+          description: "Delivery started"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /vendor/orders/{publicRef}/handover:
+    post:
+      tags:
+        - "Vendor"
+      summary: "Submit the 4-digit handover code shown by the client"
+      description: "Allowed only from `EN_COURS` and only by the confirmed vendor. The correct code moves the order to `LIVREE` (`delivered_at` set, active slot freed). A wrong code is `PROXIGAZ-409-016` with the attempts left; after 3 wrong codes the order locks (`code_locked_at`) and further attempts are `PROXIGAZ-409-015` until an admin intervenes (D8). An order not confirmed by this vendor is `PROXIGAZ-404-005`."
+      operationId: "handOverOwnVendorOrder"
+      security:
+        - vendorSessionAuth: []
+      parameters:
+        - name: "publicRef"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            minLength: 6
+            maxLength: 8
+            pattern: "^[0-9A-HJKMNP-TV-Z]+$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HandoverCodeRequestDTO"
+      responses:
+        "204":
+          description: "Bottle handed over"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /admin/auth/login:
     post:
       tags:
@@ -1811,6 +2056,163 @@ components:
           $ref: "#/components/schemas/MoneyDTO"
         isPickup:
           type: "boolean"
+    OrderStatusDTO:
+      type: "string"
+      description: "Order lifecycle states (Analysis 4.1). Active: EN_ATTENTE, CONFIRMEE, EN_COURS. Terminal: EXPIREE, ANNULEE, ECHOUEE; LIVREE_VERIFIEE closes the order, LIVREE auto-closes after 24 h."
+      enum:
+        - "EN_ATTENTE"
+        - "CONFIRMEE"
+        - "EN_COURS"
+        - "LIVREE"
+        - "LIVREE_VERIFIEE"
+        - "EXPIREE"
+        - "ANNULEE"
+        - "ECHOUEE"
+    TrackingOrderDTO:
+      type: "object"
+      description: "Order state as the tracking screen sees it. Never contains the confirmation code."
+      required:
+        - "publicRef"
+        - "status"
+        - "sizeKg"
+        - "unitPrice"
+        - "deliveryFee"
+        - "total"
+        - "isPickup"
+        - "createdAt"
+      properties:
+        publicRef:
+          type: "string"
+          minLength: 6
+          maxLength: 8
+          pattern: "^[0-9A-HJKMNP-TV-Z]+$"
+        status:
+          $ref: "#/components/schemas/OrderStatusDTO"
+        sizeKg:
+          type: "number"
+          format: "double"
+        unitPrice:
+          $ref: "#/components/schemas/MoneyDTO"
+        deliveryFee:
+          $ref: "#/components/schemas/MoneyDTO"
+        total:
+          $ref: "#/components/schemas/MoneyDTO"
+        isPickup:
+          type: "boolean"
+        vendorName:
+          type: "string"
+          nullable: true
+          description: "Name of the confirmed vendor; null until the order is accepted"
+        createdAt:
+          type: "string"
+          format: "date-time"
+        confirmedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        startedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        deliveredAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        clientConfirmedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+    HandoverCodeRequestDTO:
+      type: "object"
+      required:
+        - "code"
+      properties:
+        code:
+          type: "string"
+          minLength: 4
+          maxLength: 4
+          pattern: "^[0-9]{4}$"
+    VendorOrderDTO:
+      type: "object"
+      description: "An order on the vendor dashboard. Never contains the client phone number (D16)."
+      required:
+        - "publicRef"
+        - "status"
+        - "sizeKg"
+        - "brandName"
+        - "total"
+        - "isPickup"
+        - "createdAt"
+      properties:
+        publicRef:
+          type: "string"
+          minLength: 6
+          maxLength: 8
+          pattern: "^[0-9A-HJKMNP-TV-Z]+$"
+        status:
+          $ref: "#/components/schemas/OrderStatusDTO"
+        brandName:
+          type: "string"
+        sizeKg:
+          type: "number"
+          format: "double"
+        total:
+          $ref: "#/components/schemas/MoneyDTO"
+        isPickup:
+          type: "boolean"
+        clientLandmark:
+          type: "string"
+          nullable: true
+          description: "Where to deliver; null for pickup orders"
+        clientLocation:
+          $ref: "#/components/schemas/GeoPointDTO"
+        createdAt:
+          type: "string"
+          format: "date-time"
+        expiresAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+          description: "Expiry of my current proposed offer; null once accepted or later"
+    VendorOrderPageDTO:
+      type: "object"
+      required:
+        - "content"
+        - "page"
+        - "size"
+        - "totalElements"
+        - "totalPages"
+      properties:
+        content:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/VendorOrderDTO"
+        page:
+          type: "integer"
+        size:
+          type: "integer"
+        totalElements:
+          type: "integer"
+          format: "int64"
+        totalPages:
+          type: "integer"
+    GeoPointDTO:
+      type: "object"
+      description: "A WGS 84 position"
+      required:
+        - "latitude"
+        - "longitude"
+      properties:
+        latitude:
+          type: "number"
+          format: "double"
+          minimum: 1.6
+          maximum: 13.1
+        longitude:
+          type: "number"
+          format: "double"
+          minimum: 8.4
+          maximum: 16.2
     QuoteDTO:
       type: "object"
       required:

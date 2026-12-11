@@ -25,7 +25,10 @@ import cm.jemil.proxi.gaz.application.outbound.VendorRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorSessionRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorSessionTokenGenerator;
 import cm.jemil.proxi.gaz.application.outbound.VendorSessionTokenHasher;
+import cm.jemil.proxi.gaz.application.usecase.AcceptVendorOrderUseCase;
 import cm.jemil.proxi.gaz.application.usecase.AddVendorOfferUseCase;
+import cm.jemil.proxi.gaz.application.usecase.CancelOrderUseCase;
+import cm.jemil.proxi.gaz.application.usecase.ConfirmReceptionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateBrandUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateOrderUseCase;
@@ -41,6 +44,8 @@ import cm.jemil.proxi.gaz.application.usecase.GetSettingsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorByIdUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorOffersUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetVendorSessionUseCase;
+import cm.jemil.proxi.gaz.application.usecase.HandOverOrderUseCase;
+import cm.jemil.proxi.gaz.application.usecase.ListVendorOrdersUseCase;
 import cm.jemil.proxi.gaz.application.usecase.LoginAdminUseCase;
 import cm.jemil.proxi.gaz.application.usecase.QuoteUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RemoveVendorOfferUseCase;
@@ -49,6 +54,8 @@ import cm.jemil.proxi.gaz.application.usecase.RotateVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetOwnVendorBrandAvailabilityUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetVendorOpenStatusUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetVendorStatusUseCase;
+import cm.jemil.proxi.gaz.application.usecase.StartVendorOrderUseCase;
+import cm.jemil.proxi.gaz.application.usecase.TrackOrderUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorOfferUseCase;
 import cm.jemil.proxi.gaz.application.usecase.UpdateVendorSessionUseCase;
@@ -345,6 +352,47 @@ public class ProxiGazBeans {
       Clock clock) {
     return new FindNearbyVendorsUseCase(
         geoQueryPort, brandRepository, configurations, rateLimiter, clock);
+  }
+
+  @Bean
+  public TrackOrderUseCase trackOrderUseCase(
+      OrderRepository orderRepository, VendorRepository vendorRepository) {
+    return new TrackOrderUseCase(orderRepository, vendorRepository);
+  }
+
+  @Bean
+  public CancelOrderUseCase cancelOrderUseCase(
+      OrderRepository orderRepository, Clock clock, UnitOfWork unitOfWork) {
+    return new CancelOrderUseCase(orderRepository, clock, unitOfWork);
+  }
+
+  @Bean
+  public ConfirmReceptionUseCase confirmReceptionUseCase(
+      OrderRepository orderRepository, Clock clock, UnitOfWork unitOfWork) {
+    return new ConfirmReceptionUseCase(orderRepository, clock, unitOfWork);
+  }
+
+  @Bean
+  public AcceptVendorOrderUseCase acceptVendorOrderUseCase(
+      OrderRepository orderRepository, Clock clock, UnitOfWork unitOfWork) {
+    return new AcceptVendorOrderUseCase(orderRepository, clock, unitOfWork);
+  }
+
+  @Bean
+  public StartVendorOrderUseCase startVendorOrderUseCase(
+      OrderRepository orderRepository, Clock clock, UnitOfWork unitOfWork) {
+    return new StartVendorOrderUseCase(orderRepository, clock, unitOfWork);
+  }
+
+  @Bean
+  public HandOverOrderUseCase handOverOrderUseCase(
+      OrderRepository orderRepository, Clock clock, UnitOfWork unitOfWork) {
+    return new HandOverOrderUseCase(orderRepository, clock, unitOfWork);
+  }
+
+  @Bean
+  public ListVendorOrdersUseCase listVendorOrdersUseCase(OrderRepository orderRepository) {
+    return new ListVendorOrdersUseCase(orderRepository);
   }
 
   @Bean

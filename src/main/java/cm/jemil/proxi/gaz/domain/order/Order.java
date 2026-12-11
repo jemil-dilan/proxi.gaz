@@ -38,6 +38,11 @@ public record Order(
     Instant createdAt,
     int version) {
 
+  /**
+   * {@code activeSlot} is 1 or 2 while the order occupies one of the client's two active slots; it
+   * is 0 once the slot was freed (order cancelled or handed over), so lifecycle reads can rebuild
+   * the aggregate.
+   */
   public Order {
     if (id == null
         || publicRef == null
@@ -59,8 +64,8 @@ public record Order(
         && (clientLocation == null || clientLandmark == null || clientLandmark.isBlank())) {
       throw new InvalidDomainValueException("delivery orders require a location and landmark");
     }
-    if (activeSlot < 1 || activeSlot > 2) {
-      throw new InvalidDomainValueException("active order slot must be 1 or 2");
+    if (activeSlot < 0 || activeSlot > 2) {
+      throw new InvalidDomainValueException("active order slot must be 0 (freed), 1 or 2");
     }
     if (version < 0) {
       throw new InvalidDomainValueException("order version must be non-negative");

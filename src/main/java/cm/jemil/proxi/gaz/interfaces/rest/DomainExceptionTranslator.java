@@ -14,10 +14,13 @@ import cm.jemil.proxi.gaz.domain.RateLimitedException;
 import cm.jemil.proxi.gaz.domain.brand.BrandAlreadyExistsException;
 import cm.jemil.proxi.gaz.domain.demo.DemoAlreadyExistsException;
 import cm.jemil.proxi.gaz.domain.demo.DemoNotFoundException;
+import cm.jemil.proxi.gaz.domain.order.HandoverCodeLockedException;
 import cm.jemil.proxi.gaz.domain.order.InvalidOfferStatusTransitionException;
 import cm.jemil.proxi.gaz.domain.order.InvalidOrderStatusTransitionException;
 import cm.jemil.proxi.gaz.domain.order.MaxActiveOrdersException;
+import cm.jemil.proxi.gaz.domain.order.OrderNotFoundException;
 import cm.jemil.proxi.gaz.domain.order.PriceChangedException;
+import cm.jemil.proxi.gaz.domain.order.WrongHandoverCodeException;
 import cm.jemil.proxi.gaz.domain.user.EmailAlreadyUsedException;
 import cm.jemil.proxi.gaz.domain.user.InvalidAdminTokenException;
 import cm.jemil.proxi.gaz.domain.user.InvalidCredentialsException;
@@ -195,7 +198,10 @@ class DomainExceptionTranslator {
 
   private HttpStatus resolveStatus(DomainException ex) {
     return switch (ex) {
-      case DemoNotFoundException _, VendorNotFoundException _, VendorOfferNotFoundException _ ->
+      case DemoNotFoundException _,
+          VendorNotFoundException _,
+          VendorOfferNotFoundException _,
+          OrderNotFoundException _ ->
           HttpStatus.NOT_FOUND;
       case VendorInactiveException _ -> HttpStatus.FORBIDDEN;
       case DemoAlreadyExistsException _,
@@ -206,7 +212,9 @@ class DomainExceptionTranslator {
           InvalidOrderStatusTransitionException _,
           InvalidOfferStatusTransitionException _,
           MaxActiveOrdersException _,
-          PriceChangedException _ ->
+          PriceChangedException _,
+          WrongHandoverCodeException _,
+          HandoverCodeLockedException _ ->
           HttpStatus.CONFLICT;
       case BrandNotUsableException _ -> HttpStatus.UNPROCESSABLE_CONTENT;
       case InvalidCredentialsException _,

@@ -61,6 +61,7 @@ The Title column is the exact value returned in the `title` field of the error r
 | `PROXIGAZ-404-002` | VENDOR NOT FOUND | The requested vendor was not found | 404 |
 | `PROXIGAZ-404-003` | VENDOR BRAND NOT FOUND | The brand offer does not exist for this vendor, or it was removed | 404 |
 | `PROXIGAZ-404-004` | USER NOT FOUND | The user account linked to the request was not found | 404 |
+| `PROXIGAZ-404-005` | ORDER NOT FOUND | The order does not exist, is not visible to the caller, or the tracking token does not match | 404 |
 
 ### 409 Conflict
 
@@ -74,6 +75,8 @@ The Title column is the exact value returned in the `title` field of the error r
 | `PROXIGAZ-409-005` | EMAIL ALREADY USED | The email already identifies another account | 409 |
 | `PROXIGAZ-409-013` | BRAND UNAVAILABLE | The offer exists but cannot be sold now: vendor inactive or closed, offer switched off or expired | 409 |
 | `PROXIGAZ-409-014` | INVALID ORDER OR OFFER STATE TRANSITION | Attempted an order or offer state transition that is not allowed | 409 |
+| `PROXIGAZ-409-015` | HANDOVER CODE LOCKED | The handover code is locked after three wrong attempts; only an administrator can reset it | 409 |
+| `PROXIGAZ-409-016` | WRONG HANDOVER CODE | The submitted handover code does not match the order's code | 409 |
 
 ### 422 Unprocessable Entity
 
