@@ -10,6 +10,7 @@ import cm.jemil.proxi.gaz.application.usecase.UpdateVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.ValidateVendorSessionUseCase;
 import cm.jemil.proxi.gaz.interfaces.rest.Constants;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -21,6 +22,9 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import tools.jackson.databind.ObjectMapper;
 
 @Configuration
@@ -45,6 +49,7 @@ public class SecurityConfig {
       paths.addAll(List.of("/swagger-ui.html", "/swagger-ui/**"));
     }
     return http.securityMatcher(paths.toArray(String[]::new))
+        .cors(Customizer.withDefaults())
         .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
         .build();
   }
@@ -59,6 +64,7 @@ public class SecurityConfig {
       UpdateVendorSessionUseCase updateVendorSessionUseCase,
       ObjectMapper objectMapper) {
     http.securityMatcher(Constants.PATH_VENDOR_SESSION)
+        .cors(Customizer.withDefaults())
         .csrf(csrf -> csrf.requireCsrfProtectionMatcher(_ -> false))
         .authorizeHttpRequests(authorize -> authorize.anyRequest().hasAuthority(Scopes.VENDOR))
         .addFilterBefore(
@@ -77,6 +83,7 @@ public class SecurityConfig {
   public SecurityFilterChain securityFilterChain(
       HttpSecurity http, ProblemDetailsAuthenticationEntryPoint authenticationEntryPoint) {
     http.csrf(csrf -> csrf.requireCsrfProtectionMatcher(_ -> false))
+        .cors(Customizer.withDefaults())
         .authorizeHttpRequests(
             authorize ->
                 authorize
@@ -116,5 +123,29 @@ public class SecurityConfig {
         .sessionManagement(session -> session.sessionCreationPolicy(STATELESS));
 
     return http.build();
+  }
+
+  /**
+   * Browser clients (the three PWAs) need CORS to call the API cross-origin in development. The
+   * preflight must be answered before authentication, otherwise browsers see a failed preflight
+   * instead of a 401. Origins are configurable so production can restrict them per environment.
+   */
+  @Bean
+  public CorsConfigurationSource corsConfigurationSource(
+      @Value(
+              "${proxigaz.cors.allowed-origins:http://localhost:5174,http://localhost:5175,http://localhost:5176}")
+          String allowedOrigins) {
+    var configuration = new CorsConfiguration();
+    configuration.setAllowedOrigins(
+        Arrays.stream(allowedOrigins.split(","))
+            .map(String::trim)
+            .filter(origin -> !origin.isEmpty())
+            .toList());
+    configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+    configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+    configuration.setMaxAge(3600L);
+    var source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/**", configuration);
+    return source;
   }
 }
