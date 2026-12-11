@@ -1670,6 +1670,18 @@ components:
           type: "integer"
           format: "int32"
           description: "Distance from the client, rounded to the metre"
+        latitude:
+          type: "number"
+          format: "double"
+          minimum: 1.6
+          maximum: 13.1
+          description: "Vendor latitude, for map pins; inside the Cameroon bounding box"
+        longitude:
+          type: "number"
+          format: "double"
+          minimum: 8.4
+          maximum: 16.2
+          description: "Vendor longitude, for map pins; inside the Cameroon bounding box"
         deliveryFeeType:
           type: "string"
           nullable: true
