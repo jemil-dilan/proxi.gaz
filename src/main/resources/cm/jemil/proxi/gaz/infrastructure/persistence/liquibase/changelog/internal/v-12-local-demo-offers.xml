@@ -159,4 +159,34 @@
 		</insert>
 	</changeSet>
 
+	<changeSet id="PXG-066:2" author="Jemil-Dilan"
+		context="@local">
+		<comment>Local development only: Demo Gas Bonapriso starts closed so
+			the vendor open/close toggle and the closed state can be exercised.
+			Nearby search never returns closed vendors, so nearby keeps four
+			pins.</comment>
+		<update tableName="t_vendors">
+			<column name="c_is_open_now" valueBoolean="false" />
+			<where>c_id = '01100000-0000-0000-0000-000000000105'</where>
+		</update>
+	</changeSet>
+
+	<changeSet id="PXG-066:3" author="Jemil-Dilan"
+		context="@local">
+		<comment>Local development only: a working session for Demo Gas Akwa.
+			Type the token 'pxg-local-demo-vendor-session-0001' into the vendor
+			intake form (as a Bearer header) to act as this vendor. Only the
+			SHA-256 hash is stored, exactly like a session minted through
+			POST
+			/admin/vendors/{vendorId}/session.</comment>
+		<insert tableName="t_vendor_sessions">
+			<column name="c_id"
+				value="01100000-0000-0000-0000-000000000401" />
+			<column name="c_vendor_id"
+				value="01100000-0000-0000-0000-000000000101" />
+			<column name="c_token_hash"
+				value="897e54521930babced98193ee813796aeb23b49cfe20ece08212710efde8570e" />
+		</insert>
+	</changeSet>
+
 </databaseChangeLog>
