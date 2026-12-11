@@ -10,6 +10,7 @@ import cm.jemil.proxi.gaz.application.outbound.Clock;
 import cm.jemil.proxi.gaz.application.outbound.Configurations;
 import cm.jemil.proxi.gaz.application.outbound.DemoRepository;
 import cm.jemil.proxi.gaz.application.outbound.GeoQueryPort;
+import cm.jemil.proxi.gaz.application.outbound.OrderRepository;
 import cm.jemil.proxi.gaz.application.outbound.UnitOfWork;
 import cm.jemil.proxi.gaz.application.outbound.UserRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorActivityLogPort;
@@ -86,6 +87,11 @@ public class PersistenceBeans {
   @Bean
   GeoQueryPort geoQueryPort(NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
     return new PostgisGeoQueryAdapter(namedParameterJdbcTemplate);
+  }
+
+  @Bean
+  OrderRepository orderRepository(NamedParameterJdbcTemplate jdbcTemplate) {
+    return new JdbcOrderRepository(jdbcTemplate);
   }
 
   @Bean

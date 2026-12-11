@@ -23,4 +23,10 @@ public interface Configurations {
 
   /** Public nearby searches allowed per client IP and minute. */
   int nearbyRateLimitPerMinute();
+
+  long orderOfferTtlSeconds();
+
+  int orderCreateRateLimitPerIpPerHour();
+
+  int orderCreateRateLimitPerPhonePerHour();
 }

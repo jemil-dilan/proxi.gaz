@@ -359,7 +359,7 @@ Acceptance criteria
 ---
 
 ## Sprint 2a — Order Flow, vertical slice (no push, no fallback)
-**Status:** Ready; next task **PXG-068 — Order, offer, and event migrations**.
+**Status:** In progress; **PXG-022 is implemented on `working/PXG-022` and ready for review**; next is PXG-023.
 **Gate:** **G1 was explicitly waived** before PXG-022 (see `status.md` and ADR 0001).
 **Goal:** A client creates an order; the vendor sees the offer (by polling), accepts or refuses; the client tracks the result with a token.
 **Duration estimate:** ~1.5–2 weeks. **Milestone:** contract **C2**.
@@ -393,35 +393,36 @@ Acceptance criteria
 
 | ID | Status | Task | Details | Est. |
 |---|---|---|---|---|
-| PXG-068 | ⬜ | Order/offer/event migrations | see below | M |
-| PXG-069 | ⬜ | Extend state machines | see below | M |
-| PXG-022 | ⬜ | Order creation use case | see below | L |
+| PXG-068 | ✅ | Order/offer/event migrations | see below; delivered in `v-14-order-schema.xml` with empty-table safety checks and rollback guard | M |
+| PXG-069 | ✅ | Extend state machines | see below; completed 2026-12-09 | M |
+| PXG-022 | ✅ | Order creation use case | implemented on `working/PXG-022`; unit/data/E2E suites pass | L |
 | PXG-023 | ⬜ | Max 2 active orders + rate limiting | see below | L |
 | PXG-024 | ⬜ | Price snapshot | see below | M |
 | PXG-025 | ⬜ | Tracking by token | see below | M |
 | PXG-070 | ⬜ | Client cancel | see below | M |
 
-**PXG-068 ⬜ Order, offer, event migrations** (M)
-- Create `t_orders`, `t_order_offers`, `t_order_events` exactly as Analysis §4.3 (including `public_ref`, `tracking_token_hash`, `active_slot`, partial unique indexes, `version`). Status and event types as constrained text (CHECK) for easy evolution.
-- Rollback migration tested; seeds include no orders.
-- Tests: I the partial unique indexes reject a second `PROPOSED` offer per order and a third active order per phone.
+**PXG-068 ✅ Order, offer, event migrations** (M) — *done 2026-12-09*
+- Evolve the legacy `t_orders`, `t_order_offers`, and `t_order_events` tables to Analysis §4.3 (including `public_ref`, hashed `tracking_token`, `active_slot`, partial unique indexes, `version`, event actor/type/metadata). Status and event values are constrained text for safe evolution.
+- Forward migration halts if any legacy order, offer, or event rows exist because the old order table stored tracking tokens in plaintext; rollback halts when evolved order data exists.
+- Tests: data tests verify legacy-row refusal, safe rollback, one proposed offer per order, and at most two active-order slots per phone.
 
-**PXG-069 ⬜ Extend state machines** (M)
-- Update `OrderStatus` to `EN_ATTENTE, CONFIRMEE, EN_COURS, LIVREE, LIVREE_VERIFIEE, EXPIREE, ANNULEE, ECHOUEE` and the transition table of Analysis §4.1; add `OfferStatus` machine; `TerminalReason` enum (`ATTEMPTS_EXHAUSTED`, `NO_ELIGIBLE_VENDOR`, `PICKUP_NO_FALLBACK`, `CLIENT_CANCELLED`, `ADMIN_CANCELLED`, `VENDOR_WITHDREW`, `DELIVERY_TIMEOUT`).
-- Illegal transitions throw a domain error mapped to 409.
-- Tests: U every allowed transition passes, every other pair of statuses is rejected (table-driven).
+**PXG-069 ✅ Extend state machines** (M) — *done 2026-12-09*
+- `OrderStatus` uses persisted values `EN_ATTENTE, CONFIRMEE, EN_COURS, LIVREE, LIVREE_VERIFIEE, EXPIREE, ANNULEE, ECHOUEE` and the Analysis §4.1 transition table, including `EN_ATTENTE → EN_ATTENTE` for fallback. Added `OfferStatus` transitions from Analysis §4.2 and `TerminalReason` (`ATTEMPTS_EXHAUSTED`, `NO_ELIGIBLE_VENDOR`, `PICKUP_NO_FALLBACK`, `CLIENT_CANCELLED`, `ADMIN_CANCELLED`, `VENDOR_WITHDREW`, `DELIVERY_TIMEOUT`).
+- Illegal order and offer transitions now map to HTTP 409 `PROXIGAZ-409-014`.
+- Tests: table-driven coverage verifies every order and offer status pair; translator tests verify the 409 problem response.
 
-**PXG-022 ⬜ Order creation use case** (L)
+**PXG-022 ✅ Order creation use case** (L) — *implemented 2026-12-09; ready for review*
 - Input: `clientPhone`, `brandLinkId`, `hasEmptyBottle`, `isPickup`, `clientLocation?`, `clientLandmark?` (3–200 chars, required for delivery), `quotedTotal`.
 - One transaction: normalise phone → (hook for block list, active from PXG-042) → rate limit → acquire active slot (PXG-023) → load brand + vendor and verify availability at `clock.now()` → recompute price with `PriceCalculator` (PXG-067) and compare with `quotedTotal` → insert order (`EN_ATTENTE`, `confirmation_code` from a CSPRNG, `public_ref` Crockford base32 ×6–8, `tracking_token` random 128+ bits stored as SHA-256) → insert offer #1 (snapshots, `expires_at = now + TTL`) → insert events → commit → publish an `OfferCreated` application event **after commit** (consumed by PXG-031 in 2b).
-- Response `OrderCreatedDTO`: `publicRef`, `trackingToken`, `status`, `total`, `isPickup`. Optional `Idempotency-Key` accepted from PXG-044.
-- Tests: U use case with fakes; I transaction atomicity (failure after order insert leaves nothing); E ACs 1–7; E price drift → 409.
+- Response `OrderCreatedDTO`: `publicRef`, `trackingToken`, `status`, `total`, `isPickup`; idempotency remains PXG-044.
+- Implemented: contract-first public endpoint, normalized Cameroon phone, rate limits, transaction-scoped active-slot allocation, availability/price recheck, secure reference/token/code generation, order/offer/audit persistence, and post-commit `OfferCreated` publication.
+- Tests: E2E covers AC1–7, TTL, rollback after injected event-write failure, and 10 concurrent requests (exactly two succeed); unit and data suites pass.
 
 **PXG-023 ⬜ Max 2 active orders + basic rate limiting** (L)
-- `RateLimiter` port + in-memory token-bucket adapter (D17); policies: `POST /orders` 10/h per IP and 5/h per phone. Trust `X-Forwarded-For` only from the configured proxy.
-- Active-slot mechanism: `active_slot ∈ {1,2}` with partial unique `(client_phone, active_slot) WHERE active_slot IS NOT NULL`; creation inserts slot 1, on unique violation slot 2, on second violation → 409 `MAX_ACTIVE_ORDERS`. The slot is cleared whenever the order leaves an active status (domain hook in the transition code).
+- PXG-022 now reserves at most two active slots transactionally and enforces the configured 10/h per-IP and 5/h per-phone creation limits. IP uses the direct remote address until a trusted proxy is configured (ADR 0017).
+- Remaining PXG-023 work: focused 429/`Retry-After` and limiter refill tests, plus clearing `active_slot` whenever an order leaves an active state.
 - **No device fingerprinting** in the MVP (weak and privacy-costly).
-- Tests: C 10 parallel creations for one phone → exactly 2 succeed; U bucket refill with `FakeClock`; E 429 + `Retry-After`; I slot freed on `ANNULEE`, `EXPIREE`, `LIVREE`.
+- Tests: concurrent creation is covered by PXG-022; add U bucket refill with `FakeClock`, E 429 + `Retry-After`, and I slot freed on `ANNULEE`, `EXPIREE`, `LIVREE`.
 
 **PXG-024 ⬜ Price snapshot** (M)
 - Store `unit_price`, `delivery_fee`, `quoted_total` on the order and the per-offer `*_snapshot` values; `final_total` set at acceptance (D5). Prices are **never** recomputed from the live brand after creation.

@@ -25,6 +25,8 @@ tags:
     description: "Gas brand reference catalogue"
   - name: "VendorBrand"
     description: "Brands, bottle sizes and prices a vendor sells"
+  - name: "Order"
+    description: "Client order placement and lifecycle"
 paths:
   /admin/vendors:
     get:
@@ -471,6 +473,42 @@ paths:
                 $ref: "#/components/schemas/NearbySearchResultDTO"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /orders:
+    post:
+      tags:
+        - "Order"
+      summary: "Create an order from a current vendor offer"
+      description: "Public. Rechecks current availability and the quoted price, then atomically creates the order, its first offer, and audit events. The tracking token is returned once; only its SHA-256 hash is stored. A client may have at most two active orders."
+      operationId: "createOrder"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequestDTO"
+      responses:
+        "201":
+          description: "Order created"
+          headers:
+            Cache-Control:
+              description: "Always `no-store`: response contains a one-time tracking token"
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderCreatedDTO"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
@@ -1632,6 +1670,18 @@ components:
           type: "integer"
           format: "int32"
           description: "Distance from the client, rounded to the metre"
+        latitude:
+          type: "number"
+          format: "double"
+          minimum: 1.6
+          maximum: 13.1
+          description: "Vendor latitude, for map pins; inside the Cameroon bounding box"
+        longitude:
+          type: "number"
+          format: "double"
+          minimum: 8.4
+          maximum: 16.2
+          description: "Vendor longitude, for map pins; inside the Cameroon bounding box"
         deliveryFeeType:
           type: "string"
           nullable: true
@@ -1688,6 +1738,79 @@ components:
         isPickup:
           type: "boolean"
           description: "The client collects the bottle (no delivery fee)"
+    CreateOrderRequestDTO:
+      type: "object"
+      required:
+        - "clientPhone"
+        - "brandLinkId"
+        - "hasEmptyBottle"
+        - "isPickup"
+        - "quotedTotal"
+      properties:
+        clientPhone:
+          type: "string"
+          minLength: 1
+          maxLength: 32
+          description: "Cameroon phone in E.164 or supported local format; normalized before storage"
+        brandLinkId:
+          type: "string"
+          format: "uuid"
+          description: "Offer id from `GET /vendors/nearby` (`brands[].brandLinkId`)"
+        hasEmptyBottle:
+          type: "boolean"
+        isPickup:
+          type: "boolean"
+        clientLocation:
+          $ref: "#/components/schemas/OrderLocationDTO"
+        clientLandmark:
+          type: "string"
+          minLength: 3
+          maxLength: 200
+          description: "Required for delivery; omitted for pickup"
+        quotedTotal:
+          $ref: "#/components/schemas/MoneyDTO"
+    OrderLocationDTO:
+      type: "object"
+      required:
+        - "latitude"
+        - "longitude"
+      properties:
+        latitude:
+          type: "number"
+          format: "double"
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: "number"
+          format: "double"
+          minimum: -180
+          maximum: 180
+    OrderCreatedDTO:
+      type: "object"
+      required:
+        - "publicRef"
+        - "trackingToken"
+        - "status"
+        - "total"
+        - "isPickup"
+      properties:
+        publicRef:
+          type: "string"
+          minLength: 6
+          maxLength: 8
+          pattern: "^[0-9A-HJKMNP-TV-Z]+$"
+        trackingToken:
+          type: "string"
+          minLength: 32
+          description: "One-time secret; only its SHA-256 hash is stored"
+        status:
+          type: "string"
+          enum:
+            - "EN_ATTENTE"
+        total:
+          $ref: "#/components/schemas/MoneyDTO"
+        isPickup:
+          type: "boolean"
     QuoteDTO:
       type: "object"
       required:
@@ -1771,6 +1894,8 @@ components:
               message:
                 type: "string"
                 description: "The error message for this field"
+        currentQuote:
+          $ref: "#/components/schemas/QuoteDTO"
   responses:
     BadRequest:
       description: "Bad Request - Invalid input"

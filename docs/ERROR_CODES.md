@@ -38,7 +38,6 @@ The Title column is the exact value returned in the `title` field of the error r
 | Code | Title | Description | HTTP Status |
 |------|-------|-------------|-------------|
 | `PROXIGAZ-400-000` | FIELDS EXTRACTION CODE NOT SUPPORTED | The requested extraction code is not supported | 400 |
-| `PROXIGAZ-400-001` | INVALID ORDER STATUS TRANSITION | Attempted to transition an order to an invalid status | 400 |
 | `PROXIGAZ-400-002` | VALIDATION FAILED | Request validation failed | 400 |
 
 ### 401 Unauthorized
@@ -68,10 +67,13 @@ The Title column is the exact value returned in the `title` field of the error r
 | Code | Title | Description | HTTP Status |
 |------|-------|-------------|-------------|
 | `PROXIGAZ-409-000` | DEMO ALREADY EXISTS | A demo with this identifier already exists | 409 |
+| `PROXIGAZ-409-010` | MAX ACTIVE ORDERS | The client already has two active orders | 409 |
+| `PROXIGAZ-409-011` | PRICE CHANGED | The offer price changed after the client received a quote | 409 |
 | `PROXIGAZ-409-003` | BRAND ALREADY EXISTS | A brand with the same name, ignoring case and spacing, is already in the catalogue | 409 |
 | `PROXIGAZ-409-004` | VENDOR BRAND ALREADY EXISTS | The vendor already sells this brand in this bottle size | 409 |
 | `PROXIGAZ-409-005` | EMAIL ALREADY USED | The email already identifies another account | 409 |
 | `PROXIGAZ-409-013` | BRAND UNAVAILABLE | The offer exists but cannot be sold now: vendor inactive or closed, offer switched off or expired | 409 |
+| `PROXIGAZ-409-014` | INVALID ORDER OR OFFER STATE TRANSITION | Attempted an order or offer state transition that is not allowed | 409 |
 
 ### 422 Unprocessable Entity
 

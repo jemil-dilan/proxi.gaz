@@ -359,6 +359,8 @@ class VendorControllerTest {
           "flat",
           Money.fcfa(500),
           1234.56,
+          4.0483,
+          9.7048,
           List.of(
               new NearbyVendor.Offer(
                   UUID.randomUUID(),

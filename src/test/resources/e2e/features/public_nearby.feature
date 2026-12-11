@@ -26,6 +26,7 @@ Feature: Public nearby search
     Then the nearby vendors are 'PXG066 Next Door, PXG066 One Km'
     And the applied radius is 4000 metres
     And nearby vendor 'PXG066 One Km' is about 1000 metres away and sells '6 kg at 3200/15000, 12.5 kg at 6500/25000'
+    And nearby vendor 'PXG066 One Km' is at latitude 4.0573, longitude 9.7048
     And the nearby response has no phone number and is not cached
 
   Scenario: The brand name ignores case and spacing, the size filters, an unknown brand finds nothing

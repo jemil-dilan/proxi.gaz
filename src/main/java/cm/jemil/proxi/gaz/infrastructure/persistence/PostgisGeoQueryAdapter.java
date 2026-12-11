@@ -47,7 +47,8 @@ class PostgisGeoQueryAdapter implements GeoQueryPort {
   /** Package-private for the index test, which plans exactly this statement. */
   static final String VENDOR_STEP =
       "SELECT v.c_id, v.c_name, v.c_address_text, v.c_is_station, v.c_delivery_fee_type,"
-          + " v.c_delivery_fee_amount, ST_Distance(v.c_location, "
+          + " v.c_delivery_fee_amount, ST_Y(v.c_location::geometry) AS latitude,"
+          + " ST_X(v.c_location::geometry) AS longitude, ST_Distance(v.c_location, "
           + CENTRE
           + ") AS distance"
           + " FROM t_vendors v"
@@ -126,6 +127,8 @@ class PostgisGeoQueryAdapter implements GeoQueryPort {
         rs.getBoolean("c_is_station"),
         rs.getString("c_delivery_fee_type"),
         StoredMoney.read(rs.getString("c_delivery_fee_amount")),
+        rs.getDouble("latitude"),
+        rs.getDouble("longitude"),
         rs.getDouble("distance"));
   }
 
@@ -136,6 +139,8 @@ class PostgisGeoQueryAdapter implements GeoQueryPort {
       boolean isStation,
       String deliveryFeeType,
       @Nullable Money deliveryFeeAmount,
+      double latitude,
+      double longitude,
       double distance) {
 
     NearbyVendor toNearby(List<NearbyVendor.Offer> offers) {
@@ -147,6 +152,8 @@ class PostgisGeoQueryAdapter implements GeoQueryPort {
           deliveryFeeType,
           deliveryFeeAmount,
           distance,
+          latitude,
+          longitude,
           offers);
     }
   }

@@ -13,7 +13,9 @@ import cm.jemil.proxi.gaz.domain.FieldsExtractionCodeNotSupported;
 import cm.jemil.proxi.gaz.domain.InvalidDomainValueException;
 import cm.jemil.proxi.gaz.domain.demo.DemoAlreadyExistsException;
 import cm.jemil.proxi.gaz.domain.demo.DemoNotFoundException;
+import cm.jemil.proxi.gaz.domain.order.InvalidOfferStatusTransitionException;
 import cm.jemil.proxi.gaz.domain.order.InvalidOrderStatusTransitionException;
+import cm.jemil.proxi.gaz.domain.order.OfferStatus;
 import cm.jemil.proxi.gaz.domain.order.OrderStatus;
 import cm.jemil.proxi.gaz.domain.user.InvalidCredentialsException;
 import jakarta.validation.ConstraintViolationException;
@@ -91,16 +93,29 @@ class DomainExceptionTranslatorTest {
   }
 
   @Test
-  void handleDomainException_shouldReturnBadRequest_forInvalidOrderStatusTransition() {
+  void handleDomainException_shouldReturnConflict_forInvalidOrderStatusTransition() {
     var response =
         translator.handleDomainException(
-            new InvalidOrderStatusTransitionException(OrderStatus.PENDING, OrderStatus.DELIVERED));
+            new InvalidOrderStatusTransitionException(OrderStatus.EN_ATTENTE, OrderStatus.LIVREE));
 
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     var problem = response.getBody();
     assertThat(problem).isNotNull();
-    assertThat(problem.code()).isEqualTo("PROXIGAZ-400-001");
-    assertThat(problem.status()).isEqualTo(400);
+    assertThat(problem.code()).isEqualTo("PROXIGAZ-409-014");
+    assertThat(problem.status()).isEqualTo(409);
+  }
+
+  @Test
+  void handleDomainException_shouldReturnConflict_forInvalidOfferStatusTransition() {
+    var response =
+        translator.handleDomainException(
+            new InvalidOfferStatusTransitionException(OfferStatus.ACCEPTED, OfferStatus.REFUSED));
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    var problem = response.getBody();
+    assertThat(problem).isNotNull();
+    assertThat(problem.code()).isEqualTo("PROXIGAZ-409-014");
+    assertThat(problem.status()).isEqualTo(409);
   }
 
   @Test

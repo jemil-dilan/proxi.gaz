@@ -33,6 +33,12 @@ proxigaz:
     radius-max-meters: "${PROXIGAZ_SEARCH_RADIUS_MAX_METERS:15000}"
   nearby:
     rate-limit-per-minute: "${PROXIGAZ_NEARBY_RATE_LIMIT_PER_MINUTE:100}"
+  cors:
+    allowed-origins: "${PROXIGAZ_CORS_ALLOWED_ORIGINS:http://localhost:5174,http://localhost:5175,http://localhost:5176}"
+  orders:
+    offer-ttl-seconds: "${PROXIGAZ_OFFER_TTL_SECONDS:600}"
+    create-rate-limit-per-ip-per-hour: "${PROXIGAZ_ORDER_CREATE_RATE_LIMIT_IP_PER_HOUR:10}"
+    create-rate-limit-per-phone-per-hour: "${PROXIGAZ_ORDER_CREATE_RATE_LIMIT_PHONE_PER_HOUR:5}"
 springdoc:
   api-docs:
     enabled: false

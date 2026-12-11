@@ -9,7 +9,7 @@ Backend API for a neighborhood gas-cylinder ordering pilot (Cameroon). Clients r
 | Manual demand/vendor test | Go by explicit user waiver — Sprint 0 coding unblocked |
 | Sprint 0 — Foundations | Done (`PXG-001`–`PXG-011`) |
 | Sprint 1 — Vendor & Catalog | Done (`v0.2.0` / C1 released; post-release staging scenario passed 48/48 requests) |
-| Sprint 2 — Order Flow | Ready to start with `PXG-068` |
+| Sprint 2 — Order Flow | In progress (`PXG-068` schema and `PXG-069` state machines done; `PXG-022` order creation ready for review) |
 | Sprints 3–4 | Not started |
 
 Authoritative checklist: [`status.md`](status.md). Sprint breakdown: [`docs/ProxiGaz_Sprint_Plan.md`](docs/ProxiGaz_Sprint_Plan.md). How to work on tasks: [`docs/ProxiGaz_Implementation_Guideline.md`](docs/ProxiGaz_Implementation_Guideline.md).
