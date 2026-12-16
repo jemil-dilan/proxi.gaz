@@ -11,7 +11,7 @@ public class InvalidOrderStatusTransitionException extends DomainException {
 
   public InvalidOrderStatusTransitionException(OrderStatus from, OrderStatus to) {
     super(
-        ErrorCodes.PROXIGAZ_400_001,
+        ErrorCodes.PROXIGAZ_409_014,
         "cannot transition from %s to %s".formatted(from.name(), to.name()));
   }
 }

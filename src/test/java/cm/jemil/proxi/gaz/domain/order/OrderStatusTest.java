@@ -7,78 +7,72 @@ package cm.jemil.proxi.gaz.domain.order;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import org.junit.jupiter.api.Test;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class OrderStatusTest {
 
-  @ParameterizedTest
-  @CsvSource({
-    "PENDING,CONFIRMED",
-    "PENDING,EXPIRED",
-    "PENDING,CANCELLED",
-    "PENDING,FAILED",
-    "CONFIRMED,IN_PROGRESS",
-    "CONFIRMED,CANCELLED",
-    "IN_PROGRESS,DELIVERED",
-    "IN_PROGRESS,FAILED",
-    "DELIVERED,DELIVERED_VERIFIED"
-  })
-  void canTransitionTo_allowsDocumentedHappyAndFailurePaths(OrderStatus from, OrderStatus to) {
-    assertThat(from.canTransitionTo(to)).isTrue();
-    assertThat(from.transitionTo(to)).isEqualTo(to);
-  }
+  private static final Set<String> ALLOWED_TRANSITIONS =
+      Set.of(
+          "EN_ATTENTE->EN_ATTENTE",
+          "EN_ATTENTE->CONFIRMEE",
+          "EN_ATTENTE->EXPIREE",
+          "EN_ATTENTE->ANNULEE",
+          "EN_ATTENTE->ECHOUEE",
+          "CONFIRMEE->EN_COURS",
+          "CONFIRMEE->ANNULEE",
+          "CONFIRMEE->ECHOUEE",
+          "EN_COURS->LIVREE",
+          "EN_COURS->ECHOUEE",
+          "LIVREE->LIVREE_VERIFIEE");
 
-  @ParameterizedTest
-  @CsvSource({
-    "PENDING,DELIVERED",
-    "PENDING,DELIVERED_VERIFIED",
-    "PENDING,IN_PROGRESS",
-    "CONFIRMED,PENDING",
-    "CONFIRMED,DELIVERED",
-    "IN_PROGRESS,PENDING",
-    "IN_PROGRESS,CONFIRMED",
-    "DELIVERED,PENDING",
-    "DELIVERED,IN_PROGRESS",
-    "DELIVERED_VERIFIED,DELIVERED",
-    "EXPIRED,PENDING",
-    "CANCELLED,CONFIRMED",
-    "FAILED,IN_PROGRESS"
-  })
-  void canTransitionTo_rejectsIllegalTransitions(OrderStatus from, OrderStatus to) {
-    assertThat(from.canTransitionTo(to)).isFalse();
-    assertThatThrownBy(() -> from.transitionTo(to))
-        .isInstanceOf(InvalidOrderStatusTransitionException.class);
-  }
+  @ParameterizedTest(name = "{0} -> {1} allowed={2}")
+  @MethodSource("allTransitions")
+  void transitionMatrix_matchesAnalysisForEveryStatusPair(
+      OrderStatus from, OrderStatus to, boolean allowed) {
+    assertThat(from.canTransitionTo(to)).isEqualTo(allowed);
 
-  @ParameterizedTest
-  @EnumSource(
-      value = OrderStatus.class,
-      names = {"DELIVERED_VERIFIED", "EXPIRED", "CANCELLED", "FAILED"})
-  void terminalStatuses_haveNoOutgoingTransitions(OrderStatus terminal) {
-    for (OrderStatus target : OrderStatus.values()) {
-      assertThat(terminal.canTransitionTo(target)).isFalse();
+    if (allowed) {
+      assertThat(from.transitionTo(to)).isEqualTo(to);
+    } else {
+      assertThatThrownBy(() -> from.transitionTo(to))
+          .isInstanceOf(InvalidOrderStatusTransitionException.class);
     }
   }
 
-  @Test
-  void label_matchesSpecificationFrenchWording() {
-    assertThat(OrderStatus.PENDING.label()).isEqualTo("En attente");
-    assertThat(OrderStatus.CONFIRMED.label()).isEqualTo("Confirmée");
-    assertThat(OrderStatus.IN_PROGRESS.label()).isEqualTo("En cours");
-    assertThat(OrderStatus.DELIVERED.label()).isEqualTo("Livrée");
-    assertThat(OrderStatus.DELIVERED_VERIFIED.label()).isEqualTo("Livrée & Vérifiée");
-    assertThat(OrderStatus.EXPIRED.label()).isEqualTo("Expirée");
-    assertThat(OrderStatus.CANCELLED.label()).isEqualTo("Annulée");
-    assertThat(OrderStatus.FAILED.label()).isEqualTo("Échouée");
+  @ParameterizedTest
+  @MethodSource("statusLabels")
+  void statusCode_hasSpecificationLabel(OrderStatus status, String label) {
+    assertThat(status.label()).isEqualTo(label);
+    assertThat(OrderStatus.fromLabel(label)).isEqualTo(status);
   }
 
-  @Test
-  void fromLabel_roundTrips() {
-    for (OrderStatus status : OrderStatus.values()) {
-      assertThat(OrderStatus.fromLabel(status.label())).isEqualTo(status);
-    }
+  private static Stream<Arguments> allTransitions() {
+    return Arrays.stream(OrderStatus.values())
+        .flatMap(
+            from ->
+                Arrays.stream(OrderStatus.values())
+                    .map(
+                        to ->
+                            Arguments.of(
+                                from,
+                                to,
+                                ALLOWED_TRANSITIONS.contains(from.name() + "->" + to.name()))));
+  }
+
+  private static Stream<Arguments> statusLabels() {
+    return Stream.of(
+        Arguments.of(OrderStatus.EN_ATTENTE, "En attente"),
+        Arguments.of(OrderStatus.CONFIRMEE, "Confirmée"),
+        Arguments.of(OrderStatus.EN_COURS, "En cours"),
+        Arguments.of(OrderStatus.LIVREE, "Livrée"),
+        Arguments.of(OrderStatus.LIVREE_VERIFIEE, "Livrée & Vérifiée"),
+        Arguments.of(OrderStatus.EXPIREE, "Expirée"),
+        Arguments.of(OrderStatus.ANNULEE, "Annulée"),
+        Arguments.of(OrderStatus.ECHOUEE, "Échouée"));
   }
 }

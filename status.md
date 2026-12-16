@@ -1,6 +1,6 @@
 # ProxiGaz — Project Status
 
-Last updated: 2026-12-09 by `working/PXG-068` (order schema groundwork and full local verification complete)
+Last updated: 2026-12-09 by `working/PXG-069` (order and offer state machines implemented and verified)
 
 ## Gates
 
@@ -20,7 +20,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 | Manual Test (2–3 weeks)               | Go (explicitly waived) | Unblocks Sprint 0 |
 | 0 — Foundations & Core Infrastructure | Implementation done; staging deployment deferred to Sprint 1 | PXG-001–011 complete; manual-test gate explicitly waived; alpha releases `v0.1.0-alpha.1` and `v0.1.0-alpha.1.0` published. Render staging was provisioned and validated during Sprint 1. |
 | 1 — Vendor & Catalog Management       | **Done** | PXG-013–015, PXG-054–067, and PXG-081 are merged. Release `v0.2.0` / C1 published from `main` (release run 48173477071 passed); post-release staging run 48175859228 passed 48/48 requests and its artifact is saved. |
-| 2 — Order Flow (Vertical Slice)       | **In progress — next: PXG-069** | G1 was explicitly waived; fallback price rule B is recorded in ADR 0003. PXG-068 adds the order schema foundation. G2 remains open and blocks PXG-030 only. |
+| 2 — Order Flow (Vertical Slice)       | **In progress — next: PXG-022** | G1 was explicitly waived; fallback price rule B is recorded in ADR 0003. PXG-068 schema and PXG-069 state-machine groundwork are complete. G2 remains open and blocks PXG-030 only. |
 | 3 — Fallback, Delivery & Reviews      | Not started |                                            |
 | 4 — Hardening, Admin & Pilot Ready    | Not started |                                            |
 
@@ -89,6 +89,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 | PXG-066 | Public nearby endpoint | Done on `working/PXG-066` (stacked on PXG-021): `GET /vendors/nearby` (public, Cameroon box, brand by name, `radiusMeters` returned, no-store, 429 per IP), idle rate-limit buckets evicted, `local` demo offers seeded |
 | PXG-067 | Quote endpoint | Done on `working/PXG-067` (stacked on PXG-066): `POST /orders/quote` (public, no write, 404-003 / 409-013, no-store, rate limited), `PriceCalculator`, `flat` → `FIXED` data fix |
 | PXG-068 | Order, offer, and event migrations | Done on `working/PXG-068`: v14 safely evolves legacy tables; refuses to drop raw-token rows; adds order/offer constraints, event metadata, append-only trigger; migration rollback verified and guarded against data loss. |
+| PXG-069 | Extend order and offer state machines | Done on `working/PXG-069` (based on `working/PXG-068`): schema-aligned order status codes and full transition matrix; offer transitions; seven terminal reasons; illegal transitions map to HTTP 409 `PROXIGAZ-409-014`. Full local unit/data/E2E suites passed. |
 | PXG-081 | RFC 3339 API date-times for C1 | **Done.** Merged in PR #44; released in `v0.2.0`. Generated DTOs use `OffsetDateTime`, UTC response values retain `Z`, request offsets convert to the represented instant; unit and end-to-end coverage passed. |
 | PXG-062 | Documentation reconciliation & ADRs | Done on `working/PXG-062`; 25 ADRs, gates G1/G2, Cadrage v1.4 baseline, deployment docs aligned with Jib. Awaiting PR |
 
@@ -127,6 +128,7 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 
 ## Known gaps / discrepancies found this session
 
+- PXG-069 resolved the existing state-machine mismatch: order statuses now use the persisted French codes; offer transitions and terminal reasons are modeled; invalid state transitions map to the sprint plan's HTTP 409 requirement.
 - Previous status and release notes said PXG-081 merge, tagged-image deployment, and C1 publication were pending. Those statements were stale: PR #44 is merged, `v0.2.0` / C1 is published, the release workflow passed, and the post-release staging scenario passed 48/48 requests.
 - PXG-068 found that order tables were already present in released v-1 core schema, including a raw tracking-token column, despite the plan describing them as new. A new v14 migration evolves them and refuses to proceed if legacy rows exist; never edit the released v-1 changelog.
 - The earlier status snapshot incorrectly showed PXG-015 as pending merge. PXG-013, PXG-014, and PXG-015 are all merged to `main`; the user confirms CI is green.
@@ -186,5 +188,5 @@ Decisions D1–D20 were ratified on 2026-11-18 as [ADRs 0001–0020](docs/adr/RE
 
 ## Next recommended action
 
-1. Start **PXG-069 — Extend order and offer state machines**. Follow `docs/ProxiGaz_Implementation_Guideline.md`: analyze current state, prepare a concrete plan and get explicit approval before implementation, then branch from updated `main` and use TDD.
+1. Start **PXG-022 — Order creation use case** after PXG-069 review and merge, following the implementation guideline's status analysis, plan approval, task branch, and TDD workflow.
 2. Keep G2 open until the Web Push test on real low-end vendor phones is recorded; it blocks PXG-030 in Sprint 2b, not Sprint 2a.
