@@ -18,6 +18,10 @@ public final class Constants {
   public static final String PATH_ADMIN_SETTINGS = "/admin/settings";
   public static final String PATH_VENDORS_NEARBY = "/vendors/nearby";
   public static final String PATH_ORDERS_QUOTE = "/orders/quote";
+  public static final String PATH_ORDERS = "/orders";
+  public static final String PATH_ORDER_PUBLIC_REF = "/orders/*";
+  public static final String PATH_ORDER_CANCEL = "/orders/*/cancel";
+  public static final String PATH_ORDER_RECEPTION = "/orders/*/reception";
   public static final String PATH_VENDOR_SESSION = "/vendor/**";
   public static final String FIELDS_TO_EXTRACT_CODE = "fieldsToExtractCode";
   public static final String FIELDS_TO_EXTRACT_1 = "fieldsToExtract_1";

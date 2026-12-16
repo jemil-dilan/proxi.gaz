@@ -21,13 +21,17 @@ import cm.jemil.proxi.gaz.application.views.DemoView.DemoView1;
 import cm.jemil.proxi.gaz.application.views.DemoView.DemoView2;
 import cm.jemil.proxi.gaz.application.views.NearbyVendor;
 import cm.jemil.proxi.gaz.application.views.NearbyVendor.Offer;
+import cm.jemil.proxi.gaz.application.views.TrackedOrder;
 import cm.jemil.proxi.gaz.application.views.VendorOfferView.VendorOfferView1;
+import cm.jemil.proxi.gaz.application.views.VendorOrderSummary;
 import cm.jemil.proxi.gaz.application.views.VendorView;
 import cm.jemil.proxi.gaz.domain.InvalidDomainValueException;
 import cm.jemil.proxi.gaz.domain.brand.Brand;
 import cm.jemil.proxi.gaz.domain.brand.BrandId;
+import cm.jemil.proxi.gaz.domain.order.OrderStatus;
 import cm.jemil.proxi.gaz.domain.shared.Currency;
 import cm.jemil.proxi.gaz.domain.shared.Email;
+import cm.jemil.proxi.gaz.domain.shared.GeoPoint;
 import cm.jemil.proxi.gaz.domain.shared.Money;
 import cm.jemil.proxi.gaz.domain.shared.PageData;
 import cm.jemil.proxi.gaz.domain.shared.PhoneNumber;
@@ -48,18 +52,23 @@ import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.CreationResponseDTO
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.DemoCreateDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.DemoDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.DemoUpdateDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.GeoPointDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.LoginResponseDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.MoneyDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbyBrandOfferDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbySearchResultDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.NearbyVendorDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.OrderStatusDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.PhoneNumberDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.QuoteDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.QuoteRequestDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.SettingsDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.TrackingOrderDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorBrandDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOnboardingResponseDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOrderDTO;
+import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorOrderPageDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorPaginationDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorSessionIdentityDTO;
 import cm.jemil.proxi.gaz.generated.adapter.rest.inbound.dto.VendorWriteDTO;
@@ -424,6 +433,8 @@ interface RestMapper {
   @Mapping(target = "name", source = "name")
   @Mapping(target = "isStation", source = "isStation")
   @Mapping(target = "distanceMeters", source = "distanceMeters")
+  @Mapping(target = "latitude", source = "latitude")
+  @Mapping(target = "longitude", source = "longitude")
   @Mapping(target = "deliveryFeeType", source = "deliveryFeeType")
   @Mapping(target = "deliveryFeeAmount", source = "deliveryFeeAmount")
   @Mapping(target = "addressText", source = "addressText")
@@ -462,5 +473,64 @@ interface RestMapper {
 
   default OffsetDateTime toOffsetDateTime(Instant instant) {
     return instant == null ? null : OffsetDateTime.ofInstant(instant, UTC);
+  }
+
+  default OrderStatusDTO toOrderStatusDTO(OrderStatus status) {
+    return status == null ? null : OrderStatusDTO.fromValue(status.name());
+  }
+
+  default TrackingOrderDTO toDTO(TrackedOrder order) {
+    if (order == null) {
+      return null;
+    }
+    return new TrackingOrderDTO()
+        .publicRef(order.publicRef())
+        .status(toOrderStatusDTO(order.status()))
+        .sizeKg(order.sizeKg())
+        .unitPrice(toMoneyDTO(order.unitPrice()))
+        .deliveryFee(toMoneyDTO(order.deliveryFee()))
+        .total(toMoneyDTO(order.total()))
+        .isPickup(order.isPickup())
+        .vendorName(order.vendorName())
+        .createdAt(toOffsetDateTime(order.createdAt()))
+        .confirmedAt(toOffsetDateTime(order.confirmedAt()))
+        .startedAt(toOffsetDateTime(order.startedAt()))
+        .deliveredAt(toOffsetDateTime(order.deliveredAt()))
+        .clientConfirmedAt(toOffsetDateTime(order.clientConfirmedAt()))
+        .attemptCount(order.attemptCount())
+        .offerExpiresAt(toOffsetDateTime(order.offerExpiresAt()));
+  }
+
+  default GeoPointDTO toGeoPointDTO(GeoPoint point) {
+    return point == null ? null : new GeoPointDTO(point.latitude(), point.longitude());
+  }
+
+  default VendorOrderDTO toDTO(VendorOrderSummary summary) {
+    if (summary == null) {
+      return null;
+    }
+    return new VendorOrderDTO()
+        .publicRef(summary.publicRef())
+        .status(toOrderStatusDTO(summary.status()))
+        .brandName(summary.brandName())
+        .sizeKg(summary.sizeKg().doubleValue())
+        .total(toMoneyDTO(summary.total()))
+        .isPickup(summary.isPickup())
+        .clientLandmark(summary.clientLandmark())
+        .clientLocation(toGeoPointDTO(summary.clientLocation()))
+        .createdAt(toOffsetDateTime(summary.createdAt()))
+        .expiresAt(toOffsetDateTime(summary.offerExpiresAt()));
+  }
+
+  default VendorOrderPageDTO toVendorOrderPageDTO(PageData<VendorOrderSummary> page) {
+    if (page == null) {
+      return null;
+    }
+    return new VendorOrderPageDTO()
+        .content(page.stream().map(this::toDTO).toList())
+        .page(page.pageNumber())
+        .size(page.pageSize())
+        .totalElements(page.total())
+        .totalPages(page.totalPages());
   }
 }

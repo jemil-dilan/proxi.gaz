@@ -19,6 +19,9 @@ proxigaz:
     radius-max-meters: 12000
   nearby:
     rate-limit-per-minute: 20
+  orders:
+    offer-expiry-sweep-interval: "1s"
+    create-rate-limit-per-ip-per-hour: 100
 logging:
   level:
     cm.jemil.proxi.gaz: "DEBUG"

@@ -93,6 +93,15 @@ public class NearbySteps implements En {
         });
 
     Then(
+        "nearby vendor {string} is at latitude {double}, longitude {double}",
+        (String name, Double latitude, Double longitude) -> {
+          var vendor = "vendors.find { it.name == '" + name + "' }";
+          var json = lastSearch.jsonPath();
+          assertThat(json.getDouble(vendor + ".latitude")).isCloseTo(latitude, within(1e-9));
+          assertThat(json.getDouble(vendor + ".longitude")).isCloseTo(longitude, within(1e-9));
+        });
+
+    Then(
         "the nearby response has no phone number and is not cached",
         () -> {
           assertThat(lastSearch.asString()).doesNotContain("phone").doesNotContain("+237");

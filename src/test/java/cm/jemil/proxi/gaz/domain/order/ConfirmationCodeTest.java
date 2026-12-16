@@ -19,6 +19,11 @@ class ConfirmationCodeTest {
     assertThat(ConfirmationCode.from("0421").value()).isEqualTo("0421");
   }
 
+  @Test
+  void generate_returnsFourDigitsIncludingLeadingZeroes() {
+    assertThat(ConfirmationCode.generate().value()).matches("\\d{4}");
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"421", "04210", "abcd", "12a4", "", " 421"})
   void from_rejectsInvalid(String raw) {

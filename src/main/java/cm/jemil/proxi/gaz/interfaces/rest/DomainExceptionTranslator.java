@@ -14,8 +14,14 @@ import cm.jemil.proxi.gaz.domain.RateLimitedException;
 import cm.jemil.proxi.gaz.domain.brand.BrandAlreadyExistsException;
 import cm.jemil.proxi.gaz.domain.demo.DemoAlreadyExistsException;
 import cm.jemil.proxi.gaz.domain.demo.DemoNotFoundException;
+import cm.jemil.proxi.gaz.domain.order.HandoverCodeLockedException;
 import cm.jemil.proxi.gaz.domain.order.InvalidOfferStatusTransitionException;
 import cm.jemil.proxi.gaz.domain.order.InvalidOrderStatusTransitionException;
+import cm.jemil.proxi.gaz.domain.order.MaxActiveOrdersException;
+import cm.jemil.proxi.gaz.domain.order.OrderConcurrentModificationException;
+import cm.jemil.proxi.gaz.domain.order.OrderNotFoundException;
+import cm.jemil.proxi.gaz.domain.order.PriceChangedException;
+import cm.jemil.proxi.gaz.domain.order.WrongHandoverCodeException;
 import cm.jemil.proxi.gaz.domain.user.EmailAlreadyUsedException;
 import cm.jemil.proxi.gaz.domain.user.InvalidAdminTokenException;
 import cm.jemil.proxi.gaz.domain.user.InvalidCredentialsException;
@@ -153,7 +159,32 @@ class DomainExceptionTranslator {
   @ExceptionHandler(DomainException.class)
   public ResponseEntity<ProblemDetail> handleDomainException(DomainException ex) {
     var status = resolveStatus(ex);
-    return buildProblemResponse(ex.getErrorCode(), status, ex.getMessage(), null);
+    var response = buildProblemResponse(ex.getErrorCode(), status, ex.getMessage(), null);
+    if (ex instanceof PriceChangedException priceChanged) {
+      var problem = response.getBody();
+      if (problem != null) {
+        return ResponseEntity.status(status)
+            .header(HttpHeaders.CONTENT_TYPE, PROBLEM_MEDIA_TYPE)
+            .body(problem.withCurrentQuote(currentQuote(priceChanged)));
+      }
+    }
+    return response;
+  }
+
+  private Map<String, Object> currentQuote(PriceChangedException exception) {
+    var price = exception.currentQuote();
+    return Map.of(
+        "brandLinkId", exception.brandLinkId().value(),
+        "hasEmptyBottle", exception.hasEmptyBottle(),
+        "isPickup", exception.isPickup(),
+        "unitPrice", money(price.unitPrice()),
+        "deliveryFee", money(price.deliveryFee()),
+        "total", money(price.total()),
+        "quotedAt", exception.quotedAt().toString());
+  }
+
+  private Map<String, Object> money(cm.jemil.proxi.gaz.domain.shared.Money value) {
+    return Map.of("value", value.amount(), "currency", value.currency().name());
   }
 
   @ExceptionHandler(Exception.class)
@@ -168,7 +199,10 @@ class DomainExceptionTranslator {
 
   private HttpStatus resolveStatus(DomainException ex) {
     return switch (ex) {
-      case DemoNotFoundException _, VendorNotFoundException _, VendorOfferNotFoundException _ ->
+      case DemoNotFoundException _,
+          VendorNotFoundException _,
+          VendorOfferNotFoundException _,
+          OrderNotFoundException _ ->
           HttpStatus.NOT_FOUND;
       case VendorInactiveException _ -> HttpStatus.FORBIDDEN;
       case DemoAlreadyExistsException _,
@@ -177,7 +211,12 @@ class DomainExceptionTranslator {
           EmailAlreadyUsedException _,
           BrandUnavailableException _,
           InvalidOrderStatusTransitionException _,
-          InvalidOfferStatusTransitionException _ ->
+          InvalidOfferStatusTransitionException _,
+          OrderConcurrentModificationException _,
+          MaxActiveOrdersException _,
+          PriceChangedException _,
+          WrongHandoverCodeException _,
+          HandoverCodeLockedException _ ->
           HttpStatus.CONFLICT;
       case BrandNotUsableException _ -> HttpStatus.UNPROCESSABLE_CONTENT;
       case InvalidCredentialsException _,

@@ -31,6 +31,9 @@ public class HttpClient {
   /** Vendor targeted by the last admin vendor step (created, or the missing id tried). */
   private UUID lastVendorId;
 
+  /** Vendor offer id created by the last VendorOfferSteps scenario setup. */
+  private UUID lastOfferId;
+
   /** Raw vendor session tokens issued in this scenario (create + rotate responses). */
   private final java.util.List<String> issuedVendorTokens = new java.util.ArrayList<>();
 
@@ -40,6 +43,14 @@ public class HttpClient {
 
   public void setLastVendorId(UUID lastVendorId) {
     this.lastVendorId = lastVendorId;
+  }
+
+  public UUID getLastOfferId() {
+    return lastOfferId;
+  }
+
+  public void setLastOfferId(UUID lastOfferId) {
+    this.lastOfferId = lastOfferId;
   }
 
   public java.util.List<String> getIssuedVendorTokens() {

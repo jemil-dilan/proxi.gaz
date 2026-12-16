@@ -155,7 +155,9 @@ public class VendorOfferSteps implements En {
           var response =
               post(httpClient, offerBody(brand, sizeKg, withExchange, withoutExchange, future()));
           assertThat(response.statusCode()).as(response.asString()).isEqualTo(201);
-          lastOffer = fetchOffer(httpClient, offerVendorId, response.jsonPath().getString("newId"));
+          var newOfferId = response.jsonPath().getString("newId");
+          httpClient.setLastOfferId(UUID.fromString(newOfferId));
+          lastOffer = fetchOffer(httpClient, offerVendorId, newOfferId);
         });
 
     When(
@@ -206,6 +208,21 @@ public class VendorOfferSteps implements En {
     When(
         "I sign in as that vendor",
         () -> httpClient.setAccessToken(vendorTokens.get(httpClient.getLastVendorId())));
+
+    When(
+        "I sign in as the vendor {string}",
+        (String name) -> {
+          var vendorId =
+              UUID.fromString(
+                  jdbcTemplate.queryForObject(
+                      "SELECT c_id FROM t_vendors WHERE c_name = ?"
+                          + " ORDER BY c_created_at DESC LIMIT 1",
+                      String.class,
+                      name));
+          var token = vendorTokens.get(vendorId);
+          assertThat(token).as("session token of vendor %s", name).isNotNull();
+          httpClient.setAccessToken(token);
+        });
 
     When(
         "I list my offers",

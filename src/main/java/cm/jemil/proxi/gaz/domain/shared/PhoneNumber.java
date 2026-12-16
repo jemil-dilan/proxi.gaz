@@ -64,6 +64,29 @@ public record PhoneNumber(String countryCode, String nationalNumber) {
                 new InvalidDomainValueException("phone must start with a supported country code"));
   }
 
+  /** Parses and normalizes Cameroon client phone input received at a public API edge. */
+  public static PhoneNumber fromClientInput(String value) {
+    if (value == null || value.isBlank() || value.length() > 32) {
+      throw new InvalidDomainValueException(
+          "client phone must be non-blank and at most 32 characters");
+    }
+    var normalized = value.trim().replaceAll("[\\s().-]", "");
+    if (normalized.startsWith("00")) {
+      normalized = normalized.substring(2);
+    } else if (normalized.startsWith("+")) {
+      normalized = normalized.substring(1);
+    }
+    if (normalized.startsWith("237")) {
+      normalized = normalized.substring(3);
+    } else if (normalized.length() == 10 && normalized.startsWith("0")) {
+      normalized = normalized.substring(1);
+    }
+    if (!normalized.matches("[26]\\d{8}")) {
+      throw new InvalidDomainValueException("client phone must be a Cameroon mobile number");
+    }
+    return new PhoneNumber("237", normalized);
+  }
+
   /** The E.164 form persisted in the database, for example {@code +237699002001}. */
   public String value() {
     return "+" + countryCode + nationalNumber;

@@ -17,7 +17,8 @@ class ConfigurationsBeanTest {
   void configurations_shouldBindTheSearchRadius() {
     var configurations =
         new ProxiGazBeans()
-            .configurations(Duration.ofMinutes(15), "secret", false, "", "", 4000, 12000, 100);
+            .configurations(
+                Duration.ofMinutes(15), "secret", false, "", "", 4000, 12000, 100, 600, 10, 5);
 
     assertThat(configurations.searchRadiusMeters()).isEqualTo(4000);
     assertThat(configurations.searchRadiusMaxMeters()).isEqualTo(12000);

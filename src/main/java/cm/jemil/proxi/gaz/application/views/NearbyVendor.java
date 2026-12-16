@@ -24,6 +24,8 @@ public record NearbyVendor(
     @Nullable String deliveryFeeType,
     @Nullable Money deliveryFeeAmount,
     double distanceMeters,
+    double latitude,
+    double longitude,
     List<Offer> offers) {
 
   public NearbyVendor {
