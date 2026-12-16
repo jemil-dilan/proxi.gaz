@@ -82,7 +82,7 @@ public class AcceptVendorOrderUseCase {
                   null,
                   false),
               List.of(event));
-          orderRepository.saveOfferTransition(offer.id(), OfferStatus.ACCEPTED, now);
+          orderRepository.saveOfferTransition(offer.id(), OfferStatus.ACCEPTED, now, List.of());
           return new Response(TARGET);
         });
   }

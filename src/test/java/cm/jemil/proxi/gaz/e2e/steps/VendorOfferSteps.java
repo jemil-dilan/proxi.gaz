@@ -210,6 +210,21 @@ public class VendorOfferSteps implements En {
         () -> httpClient.setAccessToken(vendorTokens.get(httpClient.getLastVendorId())));
 
     When(
+        "I sign in as the vendor {string}",
+        (String name) -> {
+          var vendorId =
+              UUID.fromString(
+                  jdbcTemplate.queryForObject(
+                      "SELECT c_id FROM t_vendors WHERE c_name = ?"
+                          + " ORDER BY c_created_at DESC LIMIT 1",
+                      String.class,
+                      name));
+          var token = vendorTokens.get(vendorId);
+          assertThat(token).as("session token of vendor %s", name).isNotNull();
+          httpClient.setAccessToken(token);
+        });
+
+    When(
         "I list my offers",
         () -> listedOffers = offers(httpClient, authorized(httpClient).get("/vendor/brands")));
 

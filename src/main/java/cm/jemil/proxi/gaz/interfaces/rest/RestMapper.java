@@ -496,7 +496,9 @@ interface RestMapper {
         .confirmedAt(toOffsetDateTime(order.confirmedAt()))
         .startedAt(toOffsetDateTime(order.startedAt()))
         .deliveredAt(toOffsetDateTime(order.deliveredAt()))
-        .clientConfirmedAt(toOffsetDateTime(order.clientConfirmedAt()));
+        .clientConfirmedAt(toOffsetDateTime(order.clientConfirmedAt()))
+        .attemptCount(order.attemptCount())
+        .offerExpiresAt(toOffsetDateTime(order.offerExpiresAt()));
   }
 
   default GeoPointDTO toGeoPointDTO(GeoPoint point) {

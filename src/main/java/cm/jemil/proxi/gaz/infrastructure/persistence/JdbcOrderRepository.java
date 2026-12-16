@@ -5,6 +5,8 @@
 package cm.jemil.proxi.gaz.infrastructure.persistence;
 
 import cm.jemil.proxi.gaz.application.outbound.OrderRepository;
+import cm.jemil.proxi.gaz.application.views.ExpiredProposal;
+import cm.jemil.proxi.gaz.application.views.FallbackCandidate;
 import cm.jemil.proxi.gaz.application.views.OrderLookup;
 import cm.jemil.proxi.gaz.application.views.VendorOrderSummary;
 import cm.jemil.proxi.gaz.domain.brand.BrandId;
@@ -13,6 +15,7 @@ import cm.jemil.proxi.gaz.domain.order.InvalidOrderStatusTransitionException;
 import cm.jemil.proxi.gaz.domain.order.MaxActiveOrdersException;
 import cm.jemil.proxi.gaz.domain.order.OfferStatus;
 import cm.jemil.proxi.gaz.domain.order.Order;
+import cm.jemil.proxi.gaz.domain.order.OrderConcurrentModificationException;
 import cm.jemil.proxi.gaz.domain.order.OrderEvent;
 import cm.jemil.proxi.gaz.domain.order.OrderId;
 import cm.jemil.proxi.gaz.domain.order.OrderOffer;
@@ -29,6 +32,7 @@ import cm.jemil.proxi.gaz.domain.shared.PhoneNumber;
 import cm.jemil.proxi.gaz.domain.vendor.VendorId;
 import cm.jemil.proxi.gaz.domain.vendoroffer.BottleSize;
 import cm.jemil.proxi.gaz.domain.vendoroffer.VendorOfferId;
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -39,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -183,6 +188,7 @@ final class JdbcOrderRepository implements OrderRepository {
       o.c_quoted_total, o.c_confirmation_code, o.c_code_attempts, o.c_code_locked_at,
       o.c_active_slot, o.c_created_at, o.c_version, o.c_confirmed_vendor_id,
       o.c_confirmed_at, o.c_started_at, o.c_delivered_at, o.c_client_confirmed_at,
+      o.c_attempt_count,
       ST_Y(o.c_client_location::geometry) AS latitude,
       ST_X(o.c_client_location::geometry) AS longitude
       """;
@@ -208,6 +214,7 @@ final class JdbcOrderRepository implements OrderRepository {
         toInstant(rs.getTimestamp("c_started_at")),
         toInstant(rs.getTimestamp("c_delivered_at")),
         toInstant(rs.getTimestamp("c_client_confirmed_at")),
+        rs.getInt("c_attempt_count"),
         rs.getInt("c_version"));
   }
 
@@ -334,7 +341,10 @@ final class JdbcOrderRepository implements OrderRepository {
 
   @Override
   public void saveOfferTransition(
-      OrderOfferId offerId, OfferStatus toStatus, @Nullable Instant respondedAt) {
+      OrderOfferId offerId,
+      OfferStatus toStatus,
+      @Nullable Instant respondedAt,
+      List<OrderEvent> events) {
     jdbc.update(
         "UPDATE t_order_offers SET c_status = :status, c_responded_at ="
             + " COALESCE(:respondedAt, c_responded_at) WHERE c_id = :id",
@@ -342,6 +352,23 @@ final class JdbcOrderRepository implements OrderRepository {
             .addValue("status", toStatus.name())
             .addValue("respondedAt", timestamp(respondedAt), Types.TIMESTAMP_WITH_TIMEZONE)
             .addValue("id", offerId.value()));
+    insertEvents(events);
+  }
+
+  @Override
+  public boolean expireOfferIfStillProposed(OrderOfferId offerId, List<OrderEvent> events) {
+    var updated =
+        jdbc.update(
+            "UPDATE t_order_offers SET c_status = :status"
+                + " WHERE c_id = :id AND c_status = :fromStatus",
+            new MapSqlParameterSource()
+                .addValue("status", OfferStatus.EXPIRED.name())
+                .addValue("fromStatus", OfferStatus.PROPOSED.name())
+                .addValue("id", offerId.value()));
+    if (updated > 0) {
+      insertEvents(events);
+    }
+    return updated > 0;
   }
 
   @Override
@@ -415,6 +442,121 @@ final class JdbcOrderRepository implements OrderRepository {
         summaries, totalElements, (int) Math.ceil((double) totalElements / size), size, page);
   }
 
+  @Override
+  public List<FallbackCandidate> findFallbackCandidates(
+      UUID orderId,
+      UUID brandId,
+      BigDecimal sizeKg,
+      double latitude,
+      double longitude,
+      int radiusMeters,
+      Instant now) {
+    var centre = "ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography";
+    var sql =
+        """
+        SELECT vb.c_vendor_id, vb.c_id, vb.c_price_with_exchange, vb.c_price_without_exchange,
+          v.c_delivery_fee_type, v.c_delivery_fee_amount, v.c_reliability_score,
+          ST_Distance(v.c_location, %s) AS distance
+        FROM t_vendor_brands vb
+        JOIN t_vendors v ON v.c_id = vb.c_vendor_id
+        WHERE vb.c_brand_id = CAST(:brandId AS uuid)
+          AND vb.c_size_kg = CAST(:sizeKg AS numeric)
+          AND %s
+          AND ST_DWithin(v.c_location, %s, :radius)
+          AND NOT EXISTS (
+            SELECT 1 FROM t_order_offers off
+            WHERE off.c_order_id = CAST(:orderId AS uuid) AND off.c_vendor_id = vb.c_vendor_id)
+        ORDER BY distance, vb.c_vendor_id
+        """
+            .formatted(centre, AvailabilitySql.CURRENTLY_AVAILABLE, centre);
+    return jdbc.query(
+        sql,
+        new MapSqlParameterSource()
+            .addValue("orderId", orderId, Types.OTHER)
+            .addValue("brandId", brandId, Types.OTHER)
+            .addValue("sizeKg", sizeKg)
+            .addValue("lat", latitude, Types.DOUBLE)
+            .addValue("lng", longitude, Types.DOUBLE)
+            .addValue("radius", radiusMeters)
+            .addValue("now", timestamp(now), Types.TIMESTAMP_WITH_TIMEZONE),
+        (rs, rowNumber) ->
+            new FallbackCandidate(
+                VendorId.from(rs.getObject("c_vendor_id", UUID.class)),
+                rs.getObject("c_id", UUID.class),
+                StoredMoney.read(rs.getString("c_price_with_exchange")),
+                StoredMoney.read(rs.getString("c_price_without_exchange")),
+                rs.getString("c_delivery_fee_type"),
+                StoredMoney.read(rs.getString("c_delivery_fee_amount")),
+                rs.getDouble("distance"),
+                rs.getObject("c_reliability_score", Integer.class)));
+  }
+
+  @Override
+  public void insertFallbackOffer(
+      UUID orderId, int expectedVersion, OrderOffer newOffer, List<OrderEvent> events) {
+    var offerUpdated =
+        jdbc.update(
+            """
+            INSERT INTO t_order_offers (
+              c_id, c_order_id, c_vendor_id, c_vendor_brand_id, c_status, c_attempt_no,
+              c_expires_at, c_created_at, c_unit_price_snapshot, c_delivery_fee_snapshot,
+              c_total_snapshot)
+            VALUES (:id, CAST(:orderId AS uuid), :vendorId, :brandLinkId, :status, :attempt,
+              :expiresAt, :createdAt, :unitPrice, :deliveryFee, :total)
+            """,
+            new MapSqlParameterSource()
+                .addValue("id", newOffer.id().value(), Types.OTHER)
+                .addValue("orderId", orderId, Types.OTHER)
+                .addValue("vendorId", newOffer.vendorId().value(), Types.OTHER)
+                .addValue("brandLinkId", newOffer.vendorOfferId().value(), Types.OTHER)
+                .addValue("status", newOffer.status().name())
+                .addValue("attempt", newOffer.attemptNo())
+                .addValue(
+                    "expiresAt", timestamp(newOffer.expiresAt()), Types.TIMESTAMP_WITH_TIMEZONE)
+                .addValue(
+                    "createdAt", timestamp(newOffer.createdAt()), Types.TIMESTAMP_WITH_TIMEZONE)
+                .addValue("unitPrice", newOffer.priceSnapshot().unitPrice().amount())
+                .addValue("deliveryFee", newOffer.priceSnapshot().deliveryFee().amount())
+                .addValue("total", newOffer.priceSnapshot().total().amount()));
+    if (offerUpdated == 0) {
+      throw new OrderConcurrentModificationException();
+    }
+    var orderUpdated =
+        jdbc.update(
+            """
+            UPDATE t_orders SET c_attempt_count = :attempt, c_version = c_version + 1,
+              c_updated_at = :now
+            WHERE c_id = CAST(:orderId AS uuid) AND c_version = :expectedVersion
+            """,
+            new MapSqlParameterSource()
+                .addValue("attempt", newOffer.attemptNo())
+                .addValue("now", timestamp(Instant.now()), Types.TIMESTAMP_WITH_TIMEZONE)
+                .addValue("orderId", orderId, Types.OTHER)
+                .addValue("expectedVersion", expectedVersion));
+    if (orderUpdated == 0) {
+      throw new OrderConcurrentModificationException();
+    }
+    insertEvents(events);
+  }
+
+  @Override
+  public List<ExpiredProposal> findExpiredProposedOffers(Instant now) {
+    return jdbc.query(
+        """
+        SELECT o.c_id, off.c_id AS offer_id, o.c_public_ref
+        FROM t_order_offers off
+        JOIN t_orders o ON o.c_id = off.c_order_id
+        WHERE off.c_status = 'PROPOSED' AND off.c_expires_at <= :now
+        ORDER BY o.c_created_at, o.c_id
+        """,
+        Map.of("now", timestamp(now)),
+        (rs, rowNumber) ->
+            new ExpiredProposal(
+                rs.getObject("c_id", UUID.class),
+                rs.getObject("offer_id", UUID.class),
+                rs.getString("c_public_ref")));
+  }
+
   private void insertEvents(List<OrderEvent> events) {
     var eventSql =
         """
@@ -425,7 +567,7 @@ final class JdbcOrderRepository implements OrderRepository {
           :actorType, :actorId, CAST(:metadata AS jsonb), :createdAt)
         """;
     for (var event : events) {
-      var metadata = event.metadata().isEmpty() ? "{}" : event.metadata().toString();
+      var metadata = metadataJson(event.metadata());
       jdbc.update(
           eventSql,
           new MapSqlParameterSource()
@@ -440,6 +582,18 @@ final class JdbcOrderRepository implements OrderRepository {
               .addValue("actorId", event.actorId(), Types.OTHER)
               .addValue("metadata", metadata)
               .addValue("createdAt", timestamp(event.createdAt()), Types.TIMESTAMP_WITH_TIMEZONE));
+    }
+  }
+
+  /** Event metadata as JSON text: the jsonb column refuses Java's map syntax. */
+  private static String metadataJson(Map<String, Object> metadata) {
+    if (metadata.isEmpty()) {
+      return "{}";
+    }
+    try {
+      return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(metadata);
+    } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+      throw new IllegalStateException("cannot serialize event metadata", e);
     }
   }
 

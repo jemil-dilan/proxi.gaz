@@ -730,6 +730,35 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalServerError"
+  /vendor/orders/{publicRef}/refuse:
+    post:
+      tags:
+        - "Vendor"
+      summary: "Refuse the order proposed to me"
+      description: "Allowed while the order is `EN_ATTENTE` and its current `PROPOSED` offer is addressed to this vendor: the offer becomes `REFUSED` and the order falls back (ADR 0003/0004) to the next eligible vendor's offer, or expires when none is eligible or the three attempts are used. Pickup orders never fall back (ADR 0004) and expire straight away. An order not addressed to this vendor is `PROXIGAZ-404-005`; a non-`EN_ATTENTE` order is `PROXIGAZ-409-014`."
+      operationId: "refuseOwnVendorOrder"
+      security:
+        - vendorSessionAuth: []
+      parameters:
+        - name: "publicRef"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            minLength: 6
+            maxLength: 8
+            pattern: "^[0-9A-HJKMNP-TV-Z]+$"
+      responses:
+        "204":
+          description: "Offer refused; the order is re-proposed or expired"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /vendor/orders/{publicRef}/start:
     post:
       tags:
@@ -2102,10 +2131,20 @@ components:
         vendorName:
           type: "string"
           nullable: true
-          description: "Name of the confirmed vendor; null until the order is accepted"
+          description: "Name of the vendor the order is currently with: the confirmed vendor once accepted, otherwise the vendor of the current proposed offer (the original one until a fallback re-proposes it); null if unknown"
         createdAt:
           type: "string"
           format: "date-time"
+        attemptCount:
+          type: "integer"
+          minimum: 1
+          maximum: 3
+          description: "Which offer attempt is current (analysis D2: at most 3)"
+        offerExpiresAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+          description: "When the current proposed offer expires and the fallback (or the expiry) runs; null once accepted"
         confirmedAt:
           type: "string"
           format: "date-time"

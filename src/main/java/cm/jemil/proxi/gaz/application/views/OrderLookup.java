@@ -12,8 +12,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * An order as read for a lifecycle decision, with the state the {@link Order} aggregate does not
- * carry: handover-code state, confirmed vendor, lifecycle timestamps, and the optimistic-lock
- * version.
+ * carry: handover-code state, confirmed vendor, lifecycle timestamps, the fallback attempt count,
+ * and the optimistic-lock version.
  */
 public record OrderLookup(
     Order order,
@@ -25,6 +25,7 @@ public record OrderLookup(
     @Nullable Instant startedAt,
     @Nullable Instant deliveredAt,
     @Nullable Instant clientConfirmedAt,
+    int attemptCount,
     int version) {
 
   public OrderLookup {

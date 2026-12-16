@@ -8,6 +8,7 @@ import cm.jemil.proxi.gaz.application.outbound.OrderRepository;
 import cm.jemil.proxi.gaz.application.outbound.VendorRepository;
 import cm.jemil.proxi.gaz.application.views.TrackedOrder;
 import cm.jemil.proxi.gaz.domain.order.OrderNotFoundException;
+import cm.jemil.proxi.gaz.domain.vendor.VendorId;
 import lombok.RequiredArgsConstructor;
 
 /** Builds the tracking screen's view of an order, gated by the tracking token. */
@@ -24,7 +25,17 @@ public class TrackOrderUseCase {
             .orElseThrow(OrderNotFoundException::new);
     TrackingTokenVerifier.verify(lookup, command.trackingToken());
     var order = lookup.order();
-    var vendor = vendorRepository.findById(order.requestedVendorId());
+    // The vendor shown is the one currently engaged: the confirmed vendor, else the vendor the
+    // current fallback offer proposes, else the originally requested vendor.
+    var currentVendorId =
+        lookup.confirmedVendorId() != null
+            ? new VendorId(lookup.confirmedVendorId())
+            : orderRepository
+                .findProposedOffer(order.id())
+                .map(offer -> offer.vendorId())
+                .orElse(order.requestedVendorId());
+    var vendor = vendorRepository.findById(currentVendorId);
+    var proposedOffer = orderRepository.findProposedOffer(order.id()).orElse(null);
     var tracked =
         new TrackedOrder(
             order.publicRef().value(),
@@ -39,7 +50,9 @@ public class TrackOrderUseCase {
             lookup.confirmedAt(),
             lookup.startedAt(),
             lookup.deliveredAt(),
-            lookup.clientConfirmedAt());
+            lookup.clientConfirmedAt(),
+            lookup.attemptCount(),
+            proposedOffer == null ? null : proposedOffer.expiresAt());
     return new Response(tracked);
   }
 

@@ -4,6 +4,8 @@
  */
 package cm.jemil.proxi.gaz.application.outbound;
 
+import cm.jemil.proxi.gaz.application.views.ExpiredProposal;
+import cm.jemil.proxi.gaz.application.views.FallbackCandidate;
 import cm.jemil.proxi.gaz.application.views.OrderLookup;
 import cm.jemil.proxi.gaz.application.views.VendorOrderSummary;
 import cm.jemil.proxi.gaz.domain.order.OfferStatus;
@@ -17,9 +19,11 @@ import cm.jemil.proxi.gaz.domain.shared.Money;
 import cm.jemil.proxi.gaz.domain.shared.PageData;
 import cm.jemil.proxi.gaz.domain.shared.PhoneNumber;
 import cm.jemil.proxi.gaz.domain.vendor.VendorId;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /** Persistence port for the order lifecycle (creation and status transitions). */
@@ -50,9 +54,18 @@ public interface OrderRepository {
   void saveOrderTransition(
       OrderId orderId, int expectedVersion, OrderTransition transition, List<OrderEvent> events);
 
-  /** Applies an offer status transition and stamps {@code respondedAt} when given. */
+  /** Applies an offer status transition, stamps {@code respondedAt} when given, appends events. */
   void saveOfferTransition(
-      OrderOfferId offerId, OfferStatus toStatus, @Nullable Instant respondedAt);
+      OrderOfferId offerId,
+      OfferStatus toStatus,
+      @Nullable Instant respondedAt,
+      List<OrderEvent> events);
+
+  /**
+   * Expires the offer only while it is still {@code PROPOSED} and appends the events; false when a
+   * vendor already answered it, so a sweep never clobbers an accept or a refuse.
+   */
+  boolean expireOfferIfStillProposed(OrderOfferId offerId, List<OrderEvent> events);
 
   /**
    * Counts one more wrong handover code; locks the order when three are reached. Appends events.
@@ -65,6 +78,32 @@ public interface OrderRepository {
    * confirmed, newest first.
    */
   PageData<VendorOrderSummary> findVendorOrders(VendorId vendorId, int page, int size);
+
+  /**
+   * Vendors eligible for a fallback offer (ADR 0004): same brand and bottle size, vendor active and
+   * open with the brand sellable now, not already offered this order, within {@code radiusMeters}
+   * of the client. Raw prices and distance only: the price rule (ADR 0003) and the ranking are the
+   * application layer's job.
+   */
+  List<FallbackCandidate> findFallbackCandidates(
+      UUID orderId,
+      UUID brandId,
+      BigDecimal sizeKg,
+      double latitude,
+      double longitude,
+      int radiusMeters,
+      Instant now);
+
+  /**
+   * Replaces a refused or expired offer with the next fallback one in the caller's transaction:
+   * inserts the new offer, sets the order's attempt count to the new offer's number under an
+   * optimistic-lock guard on the order version, and appends the audit events.
+   */
+  void insertFallbackOffer(
+      UUID orderId, int expectedVersion, OrderOffer newOffer, List<OrderEvent> events);
+
+  /** Orders whose current offer is expired and still {@code PROPOSED}, oldest first. */
+  List<ExpiredProposal> findExpiredProposedOffers(Instant now);
 
   /**
    * The columns a status transition may set. Null fields keep the stored value; booleans are

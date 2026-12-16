@@ -18,6 +18,7 @@ import cm.jemil.proxi.gaz.domain.order.HandoverCodeLockedException;
 import cm.jemil.proxi.gaz.domain.order.InvalidOfferStatusTransitionException;
 import cm.jemil.proxi.gaz.domain.order.InvalidOrderStatusTransitionException;
 import cm.jemil.proxi.gaz.domain.order.MaxActiveOrdersException;
+import cm.jemil.proxi.gaz.domain.order.OrderConcurrentModificationException;
 import cm.jemil.proxi.gaz.domain.order.OrderNotFoundException;
 import cm.jemil.proxi.gaz.domain.order.PriceChangedException;
 import cm.jemil.proxi.gaz.domain.order.WrongHandoverCodeException;
@@ -211,6 +212,7 @@ class DomainExceptionTranslator {
           BrandUnavailableException _,
           InvalidOrderStatusTransitionException _,
           InvalidOfferStatusTransitionException _,
+          OrderConcurrentModificationException _,
           MaxActiveOrdersException _,
           PriceChangedException _,
           WrongHandoverCodeException _,

@@ -64,7 +64,8 @@ public class CancelOrderUseCase {
               .findProposedOffer(order.id())
               .ifPresent(
                   offer ->
-                      orderRepository.saveOfferTransition(offer.id(), OfferStatus.CANCELLED, now));
+                      orderRepository.saveOfferTransition(
+                          offer.id(), OfferStatus.CANCELLED, now, List.of()));
           return new Response(TARGET);
         });
   }

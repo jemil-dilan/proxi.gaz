@@ -34,6 +34,8 @@ import cm.jemil.proxi.gaz.application.usecase.CreateDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateOrderUseCase;
 import cm.jemil.proxi.gaz.application.usecase.CreateVendorUseCase;
 import cm.jemil.proxi.gaz.application.usecase.DeleteDemoUseCase;
+import cm.jemil.proxi.gaz.application.usecase.ExpireProposedOffersUseCase;
+import cm.jemil.proxi.gaz.application.usecase.FallbackDispatcher;
 import cm.jemil.proxi.gaz.application.usecase.FindNearbyVendorsUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllDemoUseCase;
 import cm.jemil.proxi.gaz.application.usecase.GetAllVendorsUseCase;
@@ -48,6 +50,7 @@ import cm.jemil.proxi.gaz.application.usecase.HandOverOrderUseCase;
 import cm.jemil.proxi.gaz.application.usecase.ListVendorOrdersUseCase;
 import cm.jemil.proxi.gaz.application.usecase.LoginAdminUseCase;
 import cm.jemil.proxi.gaz.application.usecase.QuoteUseCase;
+import cm.jemil.proxi.gaz.application.usecase.RefuseVendorOrderUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RemoveVendorOfferUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RevokeVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RotateVendorSessionUseCase;
@@ -393,6 +396,30 @@ public class ProxiGazBeans {
   @Bean
   public ListVendorOrdersUseCase listVendorOrdersUseCase(OrderRepository orderRepository) {
     return new ListVendorOrdersUseCase(orderRepository);
+  }
+
+  @Bean
+  public FallbackDispatcher fallbackDispatcher(
+      OrderRepository orderRepository, Configurations configurations) {
+    return new FallbackDispatcher(orderRepository, configurations);
+  }
+
+  @Bean
+  public RefuseVendorOrderUseCase refuseVendorOrderUseCase(
+      OrderRepository orderRepository,
+      FallbackDispatcher fallbackDispatcher,
+      Clock clock,
+      UnitOfWork unitOfWork) {
+    return new RefuseVendorOrderUseCase(orderRepository, fallbackDispatcher, clock, unitOfWork);
+  }
+
+  @Bean
+  public ExpireProposedOffersUseCase expireProposedOffersUseCase(
+      OrderRepository orderRepository,
+      FallbackDispatcher fallbackDispatcher,
+      Clock clock,
+      UnitOfWork unitOfWork) {
+    return new ExpireProposedOffersUseCase(orderRepository, fallbackDispatcher, clock, unitOfWork);
   }
 
   @Bean

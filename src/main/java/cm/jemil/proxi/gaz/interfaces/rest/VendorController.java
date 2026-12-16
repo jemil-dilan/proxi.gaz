@@ -15,6 +15,7 @@ import cm.jemil.proxi.gaz.application.usecase.GetVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.HandOverOrderUseCase;
 import cm.jemil.proxi.gaz.application.usecase.ListVendorOrdersUseCase;
 import cm.jemil.proxi.gaz.application.usecase.QuoteUseCase;
+import cm.jemil.proxi.gaz.application.usecase.RefuseVendorOrderUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RevokeVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.RotateVendorSessionUseCase;
 import cm.jemil.proxi.gaz.application.usecase.SetOwnVendorBrandAvailabilityUseCase;
@@ -75,6 +76,7 @@ class VendorController implements VendorApi {
   private final QuoteUseCase quoteUseCase;
   private final ListVendorOrdersUseCase listVendorOrdersUseCase;
   private final AcceptVendorOrderUseCase acceptVendorOrderUseCase;
+  private final RefuseVendorOrderUseCase refuseVendorOrderUseCase;
   private final StartVendorOrderUseCase startVendorOrderUseCase;
   private final HandOverOrderUseCase handOverOrderUseCase;
   private final HttpServletRequest request;
@@ -173,6 +175,13 @@ class VendorController implements VendorApi {
   public ResponseEntity<Void> acceptOwnVendorOrder(String publicRef) {
     acceptVendorOrderUseCase.execute(
         new AcceptVendorOrderUseCase.Command(AuthenticatedVendor.currentVendorId(), publicRef));
+    return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+  }
+
+  @Override
+  public ResponseEntity<Void> refuseOwnVendorOrder(String publicRef) {
+    refuseVendorOrderUseCase.execute(
+        new RefuseVendorOrderUseCase.Command(AuthenticatedVendor.currentVendorId(), publicRef));
     return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
   }
 

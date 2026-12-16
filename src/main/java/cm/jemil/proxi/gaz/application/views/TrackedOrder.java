@@ -23,4 +23,6 @@ public record TrackedOrder(
     @Nullable Instant confirmedAt,
     @Nullable Instant startedAt,
     @Nullable Instant deliveredAt,
-    @Nullable Instant clientConfirmedAt) {}
+    @Nullable Instant clientConfirmedAt,
+    int attemptCount,
+    @Nullable Instant offerExpiresAt) {}

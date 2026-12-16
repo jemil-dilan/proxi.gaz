@@ -51,6 +51,47 @@ public class OrderLifecycleSteps implements En {
           trackingToken = lastResponse.jsonPath().getString("trackingToken");
         });
 
+    When(
+        "I create the tracked delivery order for client phone {string} from the vendor"
+            + " {string} on brand {string}",
+        (String phone, String vendorName, String brandName) -> {
+          var brandLinkId = offerIdOfVendor(vendorName, brandName);
+          lastResponse =
+              given()
+                  .contentType(ContentType.JSON)
+                  .body(
+                      Map.of(
+                          "clientPhone",
+                          phone,
+                          "brandLinkId",
+                          brandLinkId,
+                          "hasEmptyBottle",
+                          true,
+                          "isPickup",
+                          false,
+                          "clientLocation",
+                          Map.of("latitude", 4.0483, "longitude", 9.7048),
+                          "clientLandmark",
+                          "Rue Kotto, Akwa",
+                          "quotedTotal",
+                          Map.of("value", 6500, "currency", "XAF")))
+                  .post("/orders");
+          assertThat(lastResponse.statusCode()).as(lastResponse.asString()).isEqualTo(201);
+          publicRef = lastResponse.jsonPath().getString("publicRef");
+          trackingToken = lastResponse.jsonPath().getString("trackingToken");
+        });
+
+    When(
+        "the current offer of the created order expires in the past",
+        () ->
+            jdbcTemplate.update(
+                "UPDATE t_order_offers SET c_expires_at = now() - interval '1 minute'"
+                    + " WHERE c_order_id = (SELECT c_id FROM t_orders WHERE c_public_ref = ?)"
+                    + " AND c_status = 'PROPOSED'",
+                publicRef));
+
+    When("I wait for the offer sweep to run", () -> Thread.sleep(2500));
+
     When("I list my orders", () -> lastResponse = authorized().get("/vendor/orders"));
 
     Then(
@@ -66,6 +107,8 @@ public class OrderLifecycleSteps implements En {
         });
 
     When("I accept the created order", () -> postVendorOrderAction("accept"));
+
+    When("I refuse the created order", () -> postVendorOrderAction("refuse"));
 
     When("I start the created order", () -> postVendorOrderAction("start"));
 
@@ -149,6 +192,79 @@ public class OrderLifecycleSteps implements En {
                         Boolean.class,
                         publicRef))
                 .isTrue());
+
+    Then(
+        "the current offer in the database addresses the vendor {string} with attempt {int}",
+        (String vendorName, Integer attemptNo) -> {
+          var offers =
+              jdbcTemplate.queryForList(
+                  """
+                  SELECT v.c_name AS vendor_name, o.c_status AS status, o.c_attempt_no AS attempt
+                  FROM t_order_offers o JOIN t_vendors v ON v.c_id = o.c_vendor_id
+                  WHERE o.c_order_id = (SELECT c_id FROM t_orders WHERE c_public_ref = ?)
+                  """,
+                  publicRef);
+          var events =
+              jdbcTemplate.queryForList(
+                  "SELECT c_type, c_to_status FROM t_order_events WHERE c_order_id ="
+                      + " (SELECT c_id FROM t_orders WHERE c_public_ref = ?)",
+                  publicRef);
+          var row =
+              offers.stream()
+                  .filter(o -> "PROPOSED".equals(o.get("status")))
+                  .findFirst()
+                  .orElseThrow(
+                      () ->
+                          new AssertionError(
+                              "no PROPOSED offer; offers=" + offers + " events=" + events));
+          assertThat(row.get("vendor_name"))
+              .as("offers=%s events=%s", offers, events)
+              .isEqualTo(vendorName);
+          assertThat(((Number) row.get("attempt")).intValue()).isEqualTo(attemptNo);
+        });
+
+    Then(
+        "the tracked order attempt count is {int} and its offer expires in the future",
+        (Integer attemptCount) -> {
+          assertThat(lastResponse.statusCode()).as(lastResponse.asString()).isEqualTo(200);
+          assertThat(lastResponse.jsonPath().getInt("attemptCount")).isEqualTo(attemptCount);
+          assertThat(lastResponse.jsonPath().getString("offerExpiresAt")).isNotNull();
+        });
+
+    Then(
+        "the tracked order attempt count is {int} and its offer has no expiry",
+        (Integer attemptCount) -> {
+          assertThat(lastResponse.statusCode()).as(lastResponse.asString()).isEqualTo(200);
+          assertThat(lastResponse.jsonPath().getInt("attemptCount")).isEqualTo(attemptCount);
+          assertThat(lastResponse.jsonPath().getString("offerExpiresAt")).isNull();
+        });
+
+    Then(
+        "the order terminal reason in the database is {string}",
+        (String reason) ->
+            assertThat(
+                    jdbcTemplate.queryForObject(
+                        "SELECT c_terminal_reason FROM t_orders WHERE c_public_ref = ?",
+                        String.class,
+                        publicRef))
+                .isEqualTo(reason));
+
+    Then(
+        "no offer was ever addressed to the vendor {string}",
+        (String vendorName) ->
+            assertThat(
+                    (long)
+                        jdbcTemplate.queryForObject(
+                            """
+                            SELECT count(*) FROM t_order_offers o
+                            JOIN t_vendors v ON v.c_id = o.c_vendor_id
+                            WHERE o.c_order_id = (SELECT c_id FROM t_orders WHERE c_public_ref = ?)
+                              AND v.c_name = ?
+                            """,
+                            Long.class,
+                            publicRef,
+                            vendorName))
+                .isZero());
   }
 
   private void postVendorOrderAction(String action) {
@@ -203,5 +319,20 @@ public class OrderLifecycleSteps implements En {
   private String storedCode() {
     return jdbcTemplate.queryForObject(
         "SELECT c_confirmation_code FROM t_orders WHERE c_public_ref = ?", String.class, publicRef);
+  }
+
+  /** The sellable 12.5 kg offer of the named vendor on the given brand (newest vendor wins). */
+  private String offerIdOfVendor(String vendorName, String brandName) {
+    return jdbcTemplate.queryForObject(
+        """
+        SELECT vb.c_id FROM t_vendor_brands vb
+        JOIN t_brands b ON b.c_id = vb.c_brand_id
+        JOIN t_vendors v ON v.c_id = vb.c_vendor_id
+        WHERE v.c_name = ? AND b.c_name = ? AND vb.c_size_kg = 12.5
+        ORDER BY v.c_created_at DESC LIMIT 1
+        """,
+        String.class,
+        vendorName,
+        brandName);
   }
 }
