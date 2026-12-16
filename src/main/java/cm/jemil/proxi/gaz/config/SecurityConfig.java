@@ -149,7 +149,8 @@ public class SecurityConfig {
             .filter(origin -> !origin.isEmpty())
             .toList());
     configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-    configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+    // X-Tracking-Token rides on the public order-tracking endpoints.
+    configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Tracking-Token"));
     configuration.setMaxAge(3600L);
     var source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", configuration);
